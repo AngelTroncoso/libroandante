@@ -1,10 +1,33 @@
 import { routes } from "@/data/routes";
 import { stories } from "@/data/stories";
 import { useNavigate } from "react-router-dom";
-import { ChevronRight, Clock, MapPin } from "lucide-react";
+import { ChevronRight, Clock, MapPin, Navigation } from "lucide-react";
 
 const RoutesPage = () => {
   const navigate = useNavigate();
+
+  const openInGoogleMaps = (route: typeof routes[0]) => {
+    const routeStories = route.storyIds
+      .map((sid) => stories.find((s) => s.id === sid))
+      .filter(Boolean);
+
+    if (routeStories.length === 0) return;
+
+    // Build Google Maps directions URL with waypoints
+    const origin = `${routeStories[0]!.latitude},${routeStories[0]!.longitude}`;
+    const destination = `${routeStories[routeStories.length - 1]!.latitude},${routeStories[routeStories.length - 1]!.longitude}`;
+    const waypoints = routeStories
+      .slice(1, -1)
+      .map((s) => `${s!.latitude},${s!.longitude}`)
+      .join("|");
+
+    let url = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${destination}&travelmode=walking`;
+    if (waypoints) {
+      url += `&waypoints=${waypoints}`;
+    }
+
+    window.open(url, "_blank");
+  };
 
   return (
     <div className="safe-bottom min-h-screen px-5 pb-4 pt-12">
@@ -62,6 +85,15 @@ const RoutesPage = () => {
                   </button>
                 ))}
               </div>
+
+              {/* Google Maps navigation button */}
+              <button
+                onClick={() => openInGoogleMaps(route)}
+                className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-gold py-2.5 text-sm font-semibold text-primary-foreground shadow-glow transition-transform active:scale-[0.98]"
+              >
+                <Navigation className="h-4 w-4" />
+                Navegar con Google Maps
+              </button>
             </div>
           );
         })}
