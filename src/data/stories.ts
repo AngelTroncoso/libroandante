@@ -67,7 +67,7 @@ export const stories: Story[] = [
     summary: "Relatos de la vida en las minas de carbón del sur de Chile, donde la oscuridad es tanto física como moral.",
     baseText: "Pablo bajó al pique como cada mañana, tragado por la tierra que algún día lo reclamaría para siempre. La oscuridad era tan densa que podía palparla con las manos. Abajo, los golpes de las picotas resonaban como latidos de un corazón enfermo. Los hombres trabajaban en silencio, con la muerte respirándoles en la nuca, mientras arriba el sol brillaba ajeno a su sufrimiento.",
     category: "microcuento",
-    coverImage: "https://images.unsplash.com/photo-1558618666-fcd25c85f82e?w=400&h=300&fit=crop",
+    coverImage: "https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?w=400&h=300&fit=crop",
     characterName: "Pablo",
     timePeriod: "Siglo XIX",
   },
