@@ -1,10 +1,15 @@
 import { routes } from "@/data/routes";
 import { stories } from "@/data/stories";
 import { useNavigate } from "react-router-dom";
-import { ChevronRight, Clock, MapPin, Navigation } from "lucide-react";
+import { ChevronRight, Clock, MapPin, Navigation, Sparkles, Loader2 } from "lucide-react";
+import { useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "@/hooks/use-toast";
 
 const RoutesPage = () => {
   const navigate = useNavigate();
+  const [routeDescriptions, setRouteDescriptions] = useState<Record<string, string>>({});
+  const [loadingRoute, setLoadingRoute] = useState<string | null>(null);
 
   const openInGoogleMaps = (route: typeof routes[0]) => {
     const routeStories = route.storyIds
@@ -13,7 +18,6 @@ const RoutesPage = () => {
 
     if (routeStories.length === 0) return;
 
-    // Build Google Maps directions URL with waypoints
     const origin = `${routeStories[0]!.latitude},${routeStories[0]!.longitude}`;
     const destination = `${routeStories[routeStories.length - 1]!.latitude},${routeStories[routeStories.length - 1]!.longitude}`;
     const waypoints = routeStories
@@ -22,11 +26,52 @@ const RoutesPage = () => {
       .join("|");
 
     let url = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${destination}&travelmode=walking`;
-    if (waypoints) {
-      url += `&waypoints=${waypoints}`;
+    if (waypoints) url += `&waypoints=${waypoints}`;
+    window.open(url, "_blank");
+  };
+
+  const generateDescription = async (route: typeof routes[0]) => {
+    if (routeDescriptions[route.id]) {
+      // Toggle off
+      setRouteDescriptions((prev) => {
+        const next = { ...prev };
+        delete next[route.id];
+        return next;
+      });
+      return;
     }
 
-    window.open(url, "_blank");
+    setLoadingRoute(route.id);
+    const routeStories = route.storyIds
+      .map((sid) => stories.find((s) => s.id === sid))
+      .filter(Boolean);
+
+    try {
+      const response = await supabase.functions.invoke("generate-route-description", {
+        body: {
+          route: { title: route.title, distance: route.distance, duration: route.duration },
+          stories: routeStories.map((s) => ({
+            title: s!.title,
+            author: s!.author,
+            locationName: s!.locationName,
+            timePeriod: s!.timePeriod,
+            summary: s!.summary,
+          })),
+        },
+      });
+
+      if (response.error) throw new Error("Error al generar descripción");
+      setRouteDescriptions((prev) => ({ ...prev, [route.id]: response.data.description }));
+    } catch (e: any) {
+      console.error("Route description error:", e);
+      toast({
+        title: "Error",
+        description: "No se pudo generar la descripción. Intenta de nuevo.",
+        variant: "destructive",
+      });
+    } finally {
+      setLoadingRoute(null);
+    }
   };
 
   return (
@@ -85,6 +130,28 @@ const RoutesPage = () => {
                   </button>
                 ))}
               </div>
+
+              {/* AI description button */}
+              <button
+                onClick={() => generateDescription(route)}
+                disabled={loadingRoute === route.id}
+                className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-primary/30 bg-primary/5 py-2.5 text-sm font-medium text-primary transition-colors hover:bg-primary/10 disabled:opacity-50"
+              >
+                {loadingRoute === route.id ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Sparkles className="h-4 w-4" />
+                )}
+                {routeDescriptions[route.id] ? "Ocultar narrativa IA" : "Generar narrativa IA"}
+              </button>
+
+              {routeDescriptions[route.id] && (
+                <div className="mt-2 animate-fade-in rounded-lg border border-primary/20 bg-primary/5 p-3">
+                  <p className="text-xs leading-relaxed text-foreground/90 whitespace-pre-line">
+                    {routeDescriptions[route.id]}
+                  </p>
+                </div>
+              )}
 
               {/* Google Maps navigation button */}
               <button

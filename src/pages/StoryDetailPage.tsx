@@ -1,8 +1,10 @@
 import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, MapPin, BookOpen, MessageCircle, Volume2, Sparkles, Check } from "lucide-react";
+import { ArrowLeft, MapPin, BookOpen, MessageCircle, Volume2, Sparkles, Check, Loader2 } from "lucide-react";
 import { getStoryById } from "@/data/stories";
 import { useProgress } from "@/contexts/ProgressContext";
 import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "@/hooks/use-toast";
 
 const StoryDetailPage = () => {
   const { id } = useParams<{ id: string }>();
@@ -10,6 +12,8 @@ const StoryDetailPage = () => {
   const story = getStoryById(id || "");
   const { markVisited, markCompleted, isVisited, isCompleted } = useProgress();
   const [showExpanded, setShowExpanded] = useState(false);
+  const [expandedText, setExpandedText] = useState("");
+  const [isExpanding, setIsExpanding] = useState(false);
 
   useEffect(() => {
     if (story) markVisited(story.id);
@@ -24,6 +28,46 @@ const StoryDetailPage = () => {
   }
 
   const completed = isCompleted(story.id);
+
+  const handleExpand = async () => {
+    if (expandedText) {
+      setShowExpanded(!showExpanded);
+      return;
+    }
+
+    setShowExpanded(true);
+    setIsExpanding(true);
+
+    try {
+      const response = await supabase.functions.invoke("expand-story", {
+        body: {
+          story: {
+            title: story.title,
+            author: story.author,
+            location: story.locationName,
+            timePeriod: story.timePeriod,
+            characterName: story.characterName,
+            baseText: story.baseText,
+            summary: story.summary,
+          },
+        },
+      });
+
+      if (response.error) throw new Error("Error al expandir la historia");
+
+      setExpandedText(response.data.expanded);
+    } catch (e: any) {
+      console.error("Expand error:", e);
+      toast({
+        title: "Error",
+        description: "No se pudo generar la expansión. Intenta de nuevo.",
+        variant: "destructive",
+      });
+      setShowExpanded(false);
+    } finally {
+      setIsExpanding(false);
+    }
+  };
 
   return (
     <div className="min-h-screen pb-8">
@@ -91,21 +135,30 @@ const StoryDetailPage = () => {
           </div>
         </section>
 
-        {/* Expand with AI placeholder */}
+        {/* Expand with AI */}
         <button
-          onClick={() => setShowExpanded(!showExpanded)}
-          className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-primary/30 bg-primary/5 py-3 text-sm font-medium text-primary transition-colors hover:bg-primary/10"
+          onClick={handleExpand}
+          disabled={isExpanding}
+          className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-primary/30 bg-primary/5 py-3 text-sm font-medium text-primary transition-colors hover:bg-primary/10 disabled:opacity-50"
         >
-          <Sparkles className="h-4 w-4" />
-          {showExpanded ? "Ocultar expansión IA" : "Expandir con IA"}
+          {isExpanding ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <Sparkles className="h-4 w-4" />
+          )}
+          {isExpanding ? "Generando..." : showExpanded ? "Ocultar expansión IA" : "Expandir con IA"}
         </button>
 
         {showExpanded && (
           <div className="mt-3 animate-fade-in rounded-xl border border-primary/20 bg-card p-4">
-            <p className="text-xs text-muted-foreground italic">
-              🔮 La expansión con IA estará disponible cuando se conecte Lovable Cloud con el servicio de IA.
-              Aquí se generará una versión extendida de la historia con más detalles sensoriales y ambientación.
-            </p>
+            {isExpanding ? (
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <Loader2 className="h-3 w-3 animate-spin" />
+                Generando expansión literaria...
+              </div>
+            ) : (
+              <p className="text-sm leading-relaxed text-foreground/90 whitespace-pre-line">{expandedText}</p>
+            )}
           </div>
         )}
 
