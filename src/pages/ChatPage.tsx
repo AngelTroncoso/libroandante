@@ -2,6 +2,8 @@ import { useParams, useNavigate } from "react-router-dom";
 import { ArrowLeft, Send } from "lucide-react";
 import { getStoryById } from "@/data/stories";
 import { useState, useRef, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "@/hooks/use-toast";
 
 interface ChatMessage {
   role: "user" | "assistant";
@@ -21,6 +23,7 @@ const ChatPage = () => {
   const story = getStoryById(id || "");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -40,18 +43,112 @@ const ChatPage = () => {
 
   if (!story) return null;
 
-  const handleSend = (text?: string) => {
+  const handleSend = async (text?: string) => {
     const msg = text || input.trim();
-    if (!msg) return;
-    setMessages((prev) => [
-      ...prev,
-      { role: "user", content: msg },
-      {
-        role: "assistant",
-        content: `🔮 El chat con IA estará disponible cuando se conecte Lovable Cloud. Por ahora, imagina que ${story.characterName} te responde desde ${story.locationName}, en la época de ${story.timePeriod || "su historia"}.`,
-      },
-    ]);
+    if (!msg || isLoading) return;
+
+    const userMsg: ChatMessage = { role: "user", content: msg };
+    const updatedMessages = [...messages, userMsg];
+    setMessages(updatedMessages);
     setInput("");
+    setIsLoading(true);
+
+    // Prepare messages for the API (skip the initial greeting)
+    const apiMessages = updatedMessages.slice(1).map((m) => ({
+      role: m.role,
+      content: m.content,
+    }));
+
+    try {
+      const response = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat-character`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+          },
+          body: JSON.stringify({
+            messages: apiMessages,
+            character: {
+              name: story.characterName || "Personaje",
+              storyTitle: story.title,
+              author: story.author,
+              location: story.locationName,
+              timePeriod: story.timePeriod,
+              summary: story.summary,
+              baseText: story.baseText,
+            },
+          }),
+        }
+      );
+
+      if (!response.ok) {
+        const err = await response.json().catch(() => ({ error: "Error de conexión" }));
+        throw new Error(err.error || "Error al conectar con la IA");
+      }
+
+      // Parse SSE stream from Gemini
+      const reader = response.body!.getReader();
+      const decoder = new TextDecoder();
+      let assistantContent = "";
+      let buffer = "";
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+
+        let newlineIdx: number;
+        while ((newlineIdx = buffer.indexOf("\n")) !== -1) {
+          let line = buffer.slice(0, newlineIdx);
+          buffer = buffer.slice(newlineIdx + 1);
+          if (line.endsWith("\r")) line = line.slice(0, -1);
+          if (!line.startsWith("data: ") || line.trim() === "") continue;
+
+          const jsonStr = line.slice(6).trim();
+          if (jsonStr === "[DONE]") break;
+
+          try {
+            const parsed = JSON.parse(jsonStr);
+            const text = parsed.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (text) {
+              assistantContent += text;
+              setMessages((prev) => {
+                const last = prev[prev.length - 1];
+                if (last?.role === "assistant" && prev.length > 1 && prev[prev.length - 2]?.role === "user") {
+                  return prev.map((m, i) => (i === prev.length - 1 ? { ...m, content: assistantContent } : m));
+                }
+                return [...prev, { role: "assistant", content: assistantContent }];
+              });
+            }
+          } catch {
+            // partial JSON, skip
+          }
+        }
+      }
+
+      // If no content was streamed, add a fallback
+      if (!assistantContent) {
+        setMessages((prev) => [
+          ...prev,
+          { role: "assistant", content: "No pude responder en este momento. Intenta de nuevo." },
+        ]);
+      }
+    } catch (e: any) {
+      console.error("Chat error:", e);
+      toast({
+        title: "Error",
+        description: e.message || "No se pudo conectar con la IA",
+        variant: "destructive",
+      });
+      setMessages((prev) => [
+        ...prev,
+        { role: "assistant", content: "⚠️ Hubo un error al conectar con la IA. Intenta de nuevo." },
+      ]);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -86,10 +183,24 @@ const ChatPage = () => {
             </div>
           </div>
         ))}
+
+        {/* Typing indicator */}
+        {isLoading && messages[messages.length - 1]?.role === "user" && (
+          <div className="flex justify-start">
+            <div className="rounded-2xl rounded-bl-sm bg-card px-4 py-2.5">
+              <div className="flex gap-1">
+                <span className="h-2 w-2 animate-bounce rounded-full bg-muted-foreground [animation-delay:0ms]" />
+                <span className="h-2 w-2 animate-bounce rounded-full bg-muted-foreground [animation-delay:150ms]" />
+                <span className="h-2 w-2 animate-bounce rounded-full bg-muted-foreground [animation-delay:300ms]" />
+              </div>
+            </div>
+          </div>
+        )}
+
         <div ref={scrollRef} />
 
         {/* Suggested questions */}
-        {messages.length <= 1 && (
+        {messages.length <= 1 && !isLoading && (
           <div className="flex flex-wrap gap-2 pt-2">
             {suggestedQuestions.map((q) => (
               <button
@@ -113,11 +224,12 @@ const ChatPage = () => {
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleSend()}
             placeholder={`Pregunta a ${story.characterName}...`}
-            className="flex-1 rounded-full border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+            disabled={isLoading}
+            className="flex-1 rounded-full border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50"
           />
           <button
             onClick={() => handleSend()}
-            disabled={!input.trim()}
+            disabled={!input.trim() || isLoading}
             className="rounded-full bg-gradient-gold p-2.5 text-primary-foreground shadow-glow disabled:opacity-40"
           >
             <Send className="h-4 w-4" />
