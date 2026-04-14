@@ -111,7 +111,7 @@ const ChatPage = () => {
 
           try {
             const parsed = JSON.parse(jsonStr);
-            const text = parsed.candidates?.[0]?.content?.parts?.[0]?.text;
+            const text = parsed.choices?.[0]?.delta?.content;
             if (text) {
               assistantContent += text;
               setMessages((prev) => {
