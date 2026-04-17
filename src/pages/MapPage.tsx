@@ -1,14 +1,31 @@
-import { useEffect, useRef, useState } from "react";
-import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
+import { useEffect, useState } from "react";
+import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from "react-leaflet";
 import L from "leaflet";
 import { useNavigate } from "react-router-dom";
 import { stories } from "@/data/stories";
 import { useProgress } from "@/contexts/ProgressContext";
-import { MapPin, BookOpen, X, Sun, Moon } from "lucide-react";
+import { MapPin, BookOpen, X, Sun, Moon, Route as RouteIcon, Loader2 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Story } from "@/types";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "@/hooks/use-toast";
+import { metroStations, literaryCafes } from "@/data/landmarks";
+import { findNearest } from "@/lib/geo";
 
 const SANTIAGO_CENTER: [number, number] = [-33.4372, -70.6506];
+
+type RoutePoint = {
+  lat: number;
+  lng: number;
+  type: "book" | "literary" | "metro" | "cafe";
+  label: string;
+  quote?: string;
+};
+
+type BookRoute = {
+  storyId: string;
+  points: RoutePoint[];
+};
 
 const createMarkerIcon = (visited: boolean) =>
   L.divIcon({
@@ -17,6 +34,17 @@ const createMarkerIcon = (visited: boolean) =>
     iconSize: [36, 36],
     iconAnchor: [18, 18],
   });
+
+const createLandmarkIcon = (type: "literary" | "metro" | "cafe") => {
+  const emoji = type === "metro" ? "🚇" : type === "cafe" ? "☕" : "📍";
+  const size = type === "literary" ? 32 : 28;
+  return L.divIcon({
+    className: "custom-marker",
+    html: `<div class="landmark-marker ${type}">${emoji}</div>`,
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2],
+  });
+};
 
 const FlyToStory = ({ lat, lng }: { lat: number; lng: number }) => {
   const map = useMap();
@@ -32,6 +60,97 @@ const MapPage = () => {
   const [selected, setSelected] = useState<Story | null>(null);
   const [flyTo, setFlyTo] = useState<{ lat: number; lng: number } | null>(null);
   const [lightMode, setLightMode] = useState(false);
+  const [bookRoute, setBookRoute] = useState<BookRoute | null>(null);
+  const [routeLoading, setRouteLoading] = useState(false);
+
+  const generateRoute = async (story: Story) => {
+    setRouteLoading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("generate-book-route", {
+        body: { story },
+      });
+
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+
+      const literaryPlaces: Array<{ name: string; lat: number; lng: number; quote: string }> =
+        data?.places ?? [];
+
+      // Punto de inicio: el libro
+      const points: RoutePoint[] = [
+        {
+          lat: story.latitude,
+          lng: story.longitude,
+          type: "book",
+          label: story.title,
+        },
+      ];
+
+      // Anclas para buscar metro/café cercanos: lugares literarios o, si no hay, el libro
+      const anchors = literaryPlaces.length > 0 ? literaryPlaces : [{ lat: story.latitude, lng: story.longitude, name: story.locationName, quote: "" }];
+
+      const usedMetro = new Set<string>();
+      const usedCafe = new Set<string>();
+
+      for (const place of literaryPlaces) {
+        points.push({
+          lat: place.lat,
+          lng: place.lng,
+          type: "literary",
+          label: place.name,
+          quote: place.quote,
+        });
+      }
+
+      for (const anchor of anchors) {
+        const metro = findNearest(anchor, metroStations, 0.8);
+        if (metro && !usedMetro.has(metro.id)) {
+          usedMetro.add(metro.id);
+          points.push({ lat: metro.lat, lng: metro.lng, type: "metro", label: `Metro ${metro.name}` });
+        }
+        const cafe = findNearest(anchor, literaryCafes, 0.8);
+        if (cafe && !usedCafe.has(cafe.id)) {
+          usedCafe.add(cafe.id);
+          points.push({
+            lat: cafe.lat,
+            lng: cafe.lng,
+            type: "cafe",
+            label: cafe.name,
+            quote: cafe.description,
+          });
+        }
+      }
+
+      if (points.length <= 1) {
+        toast({
+          title: "Sin paradas adicionales",
+          description: "No se encontraron lugares cercanos para esta historia.",
+        });
+      } else {
+        toast({
+          title: "Ruta literaria generada",
+          description: `${points.length - 1} paradas conectadas con el libro.`,
+        });
+      }
+
+      setBookRoute({ storyId: story.id, points });
+    } catch (e) {
+      console.error("generateRoute error:", e);
+      toast({
+        title: "Error al generar ruta",
+        description: e instanceof Error ? e.message : "Inténtalo de nuevo.",
+        variant: "destructive",
+      });
+    } finally {
+      setRouteLoading(false);
+    }
+  };
+
+  const clearRoute = () => setBookRoute(null);
+
+  const activeRouteForSelected = bookRoute && selected && bookRoute.storyId === selected.id;
+  const polylinePositions: [number, number][] =
+    bookRoute?.points.map((p) => [p.lat, p.lng]) ?? [];
 
   return (
     <div className={`relative h-screen w-full ${lightMode ? "map-light" : ""}`}>
@@ -50,6 +169,7 @@ const MapPage = () => {
           }
         />
         {flyTo && <FlyToStory lat={flyTo.lat} lng={flyTo.lng} />}
+
         {stories.map((story) => (
           <Marker
             key={story.id}
@@ -63,6 +183,37 @@ const MapPage = () => {
             }}
           />
         ))}
+
+        {/* Polyline punteada de la ruta */}
+        {bookRoute && polylinePositions.length > 1 && (
+          <Polyline
+            positions={polylinePositions}
+            pathOptions={{
+              color: "hsl(38, 92%, 50%)",
+              weight: 3,
+              dashArray: "8 8",
+              opacity: 0.9,
+            }}
+          />
+        )}
+
+        {/* Marcadores extra de la ruta */}
+        {bookRoute?.points
+          .filter((p) => p.type !== "book")
+          .map((p, idx) => (
+            <Marker
+              key={`${bookRoute.storyId}-${idx}-${p.type}`}
+              position={[p.lat, p.lng]}
+              icon={createLandmarkIcon(p.type as "literary" | "metro" | "cafe")}
+            >
+              <Popup>
+                <div className="text-sm">
+                  <strong>{p.label}</strong>
+                  {p.quote && <p className="mt-1 italic text-xs">"{p.quote}"</p>}
+                </div>
+              </Popup>
+            </Marker>
+          ))}
       </MapContainer>
 
       {/* Header overlay */}
@@ -73,17 +224,27 @@ const MapPage = () => {
           </h1>
           <p className="text-xs text-muted-foreground">{stories.length} historias por descubrir</p>
         </div>
-        <label className="flex items-center gap-2 rounded-full bg-card/80 px-3 py-2 shadow-card backdrop-blur-md">
-          {lightMode ? (
-            <Sun className="h-4 w-4 text-primary" />
-          ) : (
-            <Moon className="h-4 w-4 text-muted-foreground" />
+        <div className="flex items-center gap-2">
+          {bookRoute && (
+            <button
+              onClick={clearRoute}
+              className="rounded-full bg-card/80 px-3 py-2 text-xs font-medium text-foreground shadow-card backdrop-blur-md hover:bg-card"
+            >
+              Limpiar ruta
+            </button>
           )}
-          <span className="text-xs font-medium text-foreground">
-            {lightMode ? "Encendido" : "Oscuro"}
-          </span>
-          <Switch checked={lightMode} onCheckedChange={setLightMode} aria-label="Modo de luz" />
-        </label>
+          <label className="flex items-center gap-2 rounded-full bg-card/80 px-3 py-2 shadow-card backdrop-blur-md">
+            {lightMode ? (
+              <Sun className="h-4 w-4 text-primary" />
+            ) : (
+              <Moon className="h-4 w-4 text-muted-foreground" />
+            )}
+            <span className="text-xs font-medium text-foreground">
+              {lightMode ? "Encendido" : "Oscuro"}
+            </span>
+            <Switch checked={lightMode} onCheckedChange={setLightMode} aria-label="Modo de luz" />
+          </label>
+        </div>
       </div>
 
       {/* Selected story card */}
@@ -111,13 +272,37 @@ const MapPage = () => {
               <p className="mt-2 line-clamp-2 text-xs text-muted-foreground">
                 {selected.summary}
               </p>
-              <button
-                onClick={() => navigate(`/story/${selected.id}`)}
-                className="mt-3 flex items-center gap-1.5 rounded-full bg-gradient-gold px-4 py-1.5 text-xs font-semibold text-primary-foreground shadow-glow"
-              >
-                <BookOpen className="h-3 w-3" />
-                Leer historia
-              </button>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  onClick={() => navigate(`/story/${selected.id}`)}
+                  className="flex items-center gap-1.5 rounded-full bg-gradient-gold px-4 py-1.5 text-xs font-semibold text-primary-foreground shadow-glow"
+                >
+                  <BookOpen className="h-3 w-3" />
+                  Leer historia
+                </button>
+                {activeRouteForSelected ? (
+                  <button
+                    onClick={clearRoute}
+                    className="flex items-center gap-1.5 rounded-full border border-border bg-secondary px-4 py-1.5 text-xs font-semibold text-foreground"
+                  >
+                    <X className="h-3 w-3" />
+                    Limpiar ruta
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => generateRoute(selected)}
+                    disabled={routeLoading}
+                    className="flex items-center gap-1.5 rounded-full border border-primary/40 bg-card px-4 py-1.5 text-xs font-semibold text-primary disabled:opacity-60"
+                  >
+                    {routeLoading ? (
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                    ) : (
+                      <RouteIcon className="h-3 w-3" />
+                    )}
+                    {routeLoading ? "Generando..." : "Generar ruta literaria"}
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         </div>
