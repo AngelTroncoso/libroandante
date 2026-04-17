@@ -4,7 +4,8 @@ import L from "leaflet";
 import { useNavigate } from "react-router-dom";
 import { stories } from "@/data/stories";
 import { useProgress } from "@/contexts/ProgressContext";
-import { MapPin, BookOpen, X } from "lucide-react";
+import { MapPin, BookOpen, X, Sun, Moon } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
 import { Story } from "@/types";
 
 const SANTIAGO_CENTER: [number, number] = [-33.4372, -70.6506];
@@ -30,9 +31,10 @@ const MapPage = () => {
   const { isVisited } = useProgress();
   const [selected, setSelected] = useState<Story | null>(null);
   const [flyTo, setFlyTo] = useState<{ lat: number; lng: number } | null>(null);
+  const [lightMode, setLightMode] = useState(false);
 
   return (
-    <div className="relative h-screen w-full">
+    <div className={`relative h-screen w-full ${lightMode ? "map-light" : ""}`}>
       <MapContainer
         center={SANTIAGO_CENTER}
         zoom={13}
@@ -41,7 +43,11 @@ const MapPage = () => {
       >
         <TileLayer
           attribution='&copy; <a href="https://carto.com">CARTO</a>'
-          url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+          url={
+            lightMode
+              ? "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
+              : "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+          }
         />
         {flyTo && <FlyToStory lat={flyTo.lat} lng={flyTo.lng} />}
         {stories.map((story) => (
@@ -60,11 +66,24 @@ const MapPage = () => {
       </MapContainer>
 
       {/* Header overlay */}
-      <div className="absolute left-0 right-0 top-0 z-[1000] bg-gradient-to-b from-background/90 to-transparent px-5 pb-8 pt-4">
-        <h1 className="text-lg font-bold text-foreground">
-          <span className="text-gradient-gold">Mapa</span> Literario
-        </h1>
-        <p className="text-xs text-muted-foreground">{stories.length} historias por descubrir</p>
+      <div className="absolute left-0 right-0 top-0 z-[1000] flex items-start justify-between gap-3 bg-gradient-to-b from-background/90 to-transparent px-5 pb-8 pt-4">
+        <div>
+          <h1 className="text-lg font-bold text-foreground">
+            <span className="text-gradient-gold">Mapa</span> Literario
+          </h1>
+          <p className="text-xs text-muted-foreground">{stories.length} historias por descubrir</p>
+        </div>
+        <label className="flex items-center gap-2 rounded-full bg-card/80 px-3 py-2 shadow-card backdrop-blur-md">
+          {lightMode ? (
+            <Sun className="h-4 w-4 text-primary" />
+          ) : (
+            <Moon className="h-4 w-4 text-muted-foreground" />
+          )}
+          <span className="text-xs font-medium text-foreground">
+            {lightMode ? "Encendido" : "Oscuro"}
+          </span>
+          <Switch checked={lightMode} onCheckedChange={setLightMode} aria-label="Modo de luz" />
+        </label>
       </div>
 
       {/* Selected story card */}

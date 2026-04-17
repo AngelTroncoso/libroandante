@@ -123,6 +123,14 @@
   filter: brightness(0.7) contrast(1.1) saturate(0.8);
 }
 
+.map-light .leaflet-tile-pane {
+  filter: brightness(1) contrast(1) saturate(1);
+}
+
+.map-light .leaflet-container {
+  background: hsl(40 20% 92%) !important;
+}
+
 .leaflet-control-zoom a {
   background: hsl(240 8% 12%) !important;
   color: hsl(40 20% 92%) !important;
