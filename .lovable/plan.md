@@ -1,71 +1,79 @@
 
+## Objetivo
 
-# Plan: Integrar IA con tu clave de Google AI Studio
+Cuando el usuario seleccione un libro/historia en el mapa, mostrar una **ruta visual con línea punteada** que conecte:
+1. La ubicación principal del libro
+2. Lugares mencionados en pasajes o citas del libro (generados por IA)
+3. Estaciones de metro cercanas
+4. Cafés literarios cercanos como puntos de descanso
 
-## Resumen
+La ruta debe permanecer visible incluso después de cerrar la tarjeta del libro, hasta que el usuario seleccione otro libro o limpie la ruta.
 
-Tu clave API de Google AI Studio se almacenará como secreto seguro en Lovable Cloud. Se crearán 3 edge functions (backend) que usan esa clave para llamar a la API de Gemini. El frontend nunca verá la clave.
+## Cómo funcionará
 
-## Paso 1: Almacenar tu clave API de forma segura
+1. Usuario toca un marcador de libro en el mapa (ej: "El lugar sin límites")
+2. Aparece la tarjeta del libro como ahora + un botón nuevo: **"Generar ruta del libro"**
+3. Al pulsarlo, una edge function de IA (Gemini) devuelve 2-4 ubicaciones literarias mencionadas en el libro con coordenadas en Santiago
+4. El frontend cruza esas coordenadas con un dataset local de metros y cafés literarios de Santiago para añadir paradas cercanas (radio ~500 m)
+5. Se dibuja en el mapa una **polyline punteada dorada** que conecta: libro → lugares literarios → metro más cercano → café literario más cercano
+6. Cada punto extra usa un marcador propio (📍 lugar, 🚇 metro, ☕ café)
+7. Botón "Limpiar ruta" en la tarjeta para quitar la polyline
 
-- Usaré la herramienta `add_secret` para pedirte tu clave de Google AI Studio (nombre: `GOOGLE_AI_API_KEY`)
-- La clave queda encriptada en Lovable Cloud, accesible solo desde edge functions
+## Arquitectura técnica
 
-## Paso 2: Crear Edge Function `chat-character`
+### Nuevos archivos
 
-**Archivo:** `supabase/functions/chat-character/index.ts`
+| Archivo | Propósito |
+|---|---|
+| `supabase/functions/generate-book-route/index.ts` | Edge function: recibe título, autor, baseText y locationName del libro. Pide a Gemini un JSON con 2-4 lugares de Santiago mencionados en pasajes/citas, cada uno con `name`, `lat`, `lng`, `quote` (cita del libro que lo menciona) |
+| `src/data/landmarks.ts` | Dataset local de ~15 estaciones de metro céntricas + ~10 cafés literarios de Santiago (Café Literario Parque Bustamante, Lastarria, Café del Opera, etc.) con lat/lng |
+| `src/lib/geo.ts` | Helper `haversineDistance()` y `findNearest(point, list, maxKm)` |
 
-- Recibe mensajes + contexto de la historia (personaje, ubicación, época, resumen)
-- System prompt que hace al modelo actuar como el personaje literario (usando los prompts que definimos antes)
-- Llama a `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent`
-- Streaming SSE para respuestas token-by-token
-- Manejo de errores (rate limit, clave inválida)
+### Archivos modificados
 
-## Paso 3: Crear Edge Function `expand-story`
+| Archivo | Cambio |
+|---|---|
+| `src/pages/MapPage.tsx` | Importar `Polyline` de react-leaflet. Estado nuevo: `bookRoute` con `{ storyId, points: Array<{lat, lng, type, label, quote?}> }`. Renderizar marcadores extra (metro/café/lugar) con iconos divIcon distintos. Renderizar `<Polyline positions={...} dashArray="8 8" color="hsl(38 92% 50%)" weight={3} />`. Botón en la tarjeta de libro: "Generar ruta literaria" / "Limpiar ruta" |
+| `src/index.css` | Estilos para los nuevos marcadores `.landmark-marker.metro`, `.landmark-marker.cafe`, `.landmark-marker.literary` |
+| `supabase/config.toml` | Registrar la nueva edge function (auto) |
 
-**Archivo:** `supabase/functions/expand-story/index.ts`
+### Flujo de datos
 
-- Recibe texto base + metadata de la historia
-- System prompt para expandir narrativa con detalles sensoriales y ambientación en Santiago
-- Retorna texto expandido (sin streaming)
+```text
+Click marcador libro
+   │
+   ▼
+Tarjeta libro + botón "Generar ruta literaria"
+   │
+   ▼
+invoke('generate-book-route', { story })
+   │
+   ▼
+Gemini devuelve JSON: [{ name, lat, lng, quote }, …]
+   │
+   ▼
+Frontend: por cada punto literario,
+  buscar metro más cercano (<800 m)
+  buscar café literario más cercano (<800 m)
+   │
+   ▼
+Polyline punteada dorada conecta todo en orden
+Marcadores extra renderizados con iconos por tipo
+```
 
-## Paso 4: Crear Edge Function `generate-route-description`
+### Modelo IA
 
-**Archivo:** `supabase/functions/generate-route-description/index.ts`
+- `google/gemini-2.5-flash` vía Lovable AI Gateway (ya configurado)
+- Respuesta forzada a JSON estricto con `response_format: { type: "json_object" }`
+- Prompt pedirá lugares **realmente mencionados** en el libro y descartará invenciones cuando no existan
 
-- Recibe las historias de una ruta
-- Genera narrativa conectora describiendo el recorrido y conexiones literarias
+### UX de fallback
 
-## Paso 5: Actualizar `ChatPage.tsx`
+- Si Gemini no devuelve lugares válidos → toast "No se encontraron lugares específicos en este libro" y solo se muestra metro+café cercanos a la ubicación principal
+- Estado de carga con spinner en el botón
+- La ruta persiste al cerrar la tarjeta; se limpia al seleccionar otro libro o pulsar "Limpiar ruta"
 
-- Reemplazar respuestas mock por streaming real desde `chat-character`
-- Indicador "escribiendo..." mientras llega la respuesta
-- Manejo de errores con toasts
+## Resumen de archivos
 
-## Paso 6: Actualizar `StoryDetailPage.tsx`
-
-- Botón "Expandir con IA" llama a `expand-story`
-- Muestra texto expandido con animación
-- Estado de carga mientras se genera
-
-## Paso 7: Actualizar `RoutesPage.tsx`
-
-- Botón "Generar descripción" por ruta
-- Muestra narrativa IA debajo de cada ruta
-
-## Detalles Técnicos
-
-| Archivo | Acción |
-|---------|--------|
-| `supabase/functions/chat-character/index.ts` | Crear |
-| `supabase/functions/expand-story/index.ts` | Crear |
-| `supabase/functions/generate-route-description/index.ts` | Crear |
-| `src/pages/ChatPage.tsx` | Modificar |
-| `src/pages/StoryDetailPage.tsx` | Modificar |
-| `src/pages/RoutesPage.tsx` | Modificar |
-
-- **Modelo**: Gemini 2.0 Flash (rápido y económico)
-- **API**: Google AI Studio REST API directa con tu clave
-- **Auth**: `GOOGLE_AI_API_KEY` almacenada como secreto seguro
-- **Streaming**: SSE para el chat, invocación simple para expansión y rutas
-
+- **Crear**: `supabase/functions/generate-book-route/index.ts`, `src/data/landmarks.ts`, `src/lib/geo.ts`
+- **Modificar**: `src/pages/MapPage.tsx`, `src/index.css`
