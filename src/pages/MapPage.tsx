@@ -74,7 +74,7 @@ const MapPage = () => {
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
 
-      const literaryPlaces: Array<{ name: string; lat: number; lng: number; quote: string }> =
+      const literaryPlaces: Array<{ name: string; lat: number; lng: number; quote: string; kind?: "explicit" | "thematic" }> =
         data?.places ?? [];
 
       // Punto de inicio: el libro
