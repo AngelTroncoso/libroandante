@@ -88,6 +88,8 @@ const MapPage = () => {
 
       // Anclas para buscar metro/café cercanos: lugares literarios o, si no hay, el libro
       const anchors = literaryPlaces.length > 0 ? literaryPlaces : [{ lat: story.latitude, lng: story.longitude, name: story.locationName, quote: "" }];
+      // Si no hay lugares literarios, ampliamos el radio para garantizar paradas alrededor del libro
+      const searchRadiusKm = literaryPlaces.length > 0 ? 0.8 : 3;
 
       const usedMetro = new Set<string>();
       const usedCafe = new Set<string>();
