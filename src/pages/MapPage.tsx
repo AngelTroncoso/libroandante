@@ -11,6 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { metroStations, literaryCafes } from "@/data/landmarks";
 import { findNearest } from "@/lib/geo";
+import { RouteStopsPanel } from "@/components/RouteStopsPanel";
 
 const SANTIAGO_CENTER: [number, number] = [-33.4372, -70.6506];
 
