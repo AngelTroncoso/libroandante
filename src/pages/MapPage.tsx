@@ -11,6 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { metroStations, literaryCafes } from "@/data/landmarks";
 import { findNearest } from "@/lib/geo";
+import { RouteStopsPanel } from "@/components/RouteStopsPanel";
 
 const SANTIAGO_CENTER: [number, number] = [-33.4372, -70.6506];
 
@@ -224,6 +225,18 @@ const MapPage = () => {
             </Marker>
           ))}
       </MapContainer>
+
+      {/* Panel lateral con la lista de paradas */}
+      {bookRoute && (
+        <RouteStopsPanel
+          points={bookRoute.points}
+          storyTitle={
+            stories.find((s) => s.id === bookRoute.storyId)?.title ?? "Ruta literaria"
+          }
+          onClose={clearRoute}
+          onStopClick={(lat, lng) => setFlyTo({ lat, lng })}
+        />
+      )}
 
       {/* Header overlay */}
       <div className="absolute left-0 right-0 top-0 z-[1000] flex items-start justify-between gap-3 bg-gradient-to-b from-background/90 to-transparent px-5 pb-8 pt-4">
