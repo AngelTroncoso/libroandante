@@ -84,7 +84,7 @@ Devuelve entre 2 y 4 lugares de Santiago para construir una ruta literaria de es
           },
         ],
         tool_choice: { type: "function", function: { name: "return_literary_places" } },
-        temperature: 0.4,
+        temperature: 0.6,
       }),
     });
 
