@@ -213,6 +213,11 @@ const MapPage = () => {
               <Popup>
                 <div className="text-sm">
                   <strong>{p.label}</strong>
+                  {p.kind && p.type === "literary" && (
+                    <div className="mt-0.5 text-[10px] uppercase tracking-wide text-muted-foreground">
+                      {p.kind === "explicit" ? "Mencionado en el libro" : "Sugerencia temática"}
+                    </div>
+                  )}
                   {p.quote && <p className="mt-1 italic text-xs">"{p.quote}"</p>}
                 </div>
               </Popup>
