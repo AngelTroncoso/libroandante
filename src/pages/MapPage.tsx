@@ -102,6 +102,7 @@ const MapPage = () => {
           type: "literary",
           label: place.name,
           quote: place.quote,
+          kind: place.kind,
         });
       }
 
