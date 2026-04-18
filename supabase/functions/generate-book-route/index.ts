@@ -21,16 +21,24 @@ serve(async (req) => {
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY no configurada");
 
-    const systemPrompt = `Eres un experto en literatura chilena y en la geografía de Santiago de Chile. Tu tarea es identificar lugares REALES de Santiago que se mencionan explícitamente en pasajes o citas de obras literarias. NO inventes lugares. Solo incluye lugares que existan o hayan existido en Santiago y que aparezcan en el texto del libro.`;
+    const systemPrompt = `Eres un experto en literatura chilena y en la geografía de Santiago de Chile. Tu tarea es construir una ruta literaria por Santiago a partir de una obra. Tienes dos modos:
+
+MODO A — LUGARES EXPLÍCITOS (preferido): Identifica lugares REALES de Santiago mencionados explícitamente en pasajes o citas del libro (calles, plazas, barrios, edificios, cerros, ríos, parques). Marca cada uno con kind="explicit" y en "quote" incluye la cita textual o paráfrasis fiel del pasaje del libro.
+
+MODO B — LUGARES TEMÁTICOS (fallback): Si el libro NO menciona Santiago explícitamente, sugiere 2-3 lugares REALES de Santiago temáticamente relacionados con la atmósfera, época, clase social o motivos de la obra (por ejemplo: prostíbulos del centro para una novela de bajos fondos, cités obreros para narrativa proletaria, cementerio general para obras sobre la muerte, Barrio París-Londres para novela melancólica, etc.). Marca cada uno con kind="thematic" y en "quote" explica brevemente (1 frase) por qué ese lugar resuena con el libro.
+
+REGLAS:
+- Nunca inventes lugares: deben existir o haber existido en Santiago.
+- Coordenadas reales aproximadas dentro del Gran Santiago (lat -33.7 a -33.2, lng -70.9 a -70.4).
+- Prefiere SIEMPRE el Modo A cuando haya menciones explícitas; usa el Modo B solo como complemento o si el Modo A no produce nada.
+- Puedes mezclar ambos modos en la misma respuesta si tiene sentido.`;
 
     const userPrompt = `Libro: "${story.title}" de ${story.author}
 Ubicación principal: ${story.locationName} (lat: ${story.latitude}, lng: ${story.longitude})
 Resumen: ${story.summary}
 ${story.baseText ? `Fragmento del texto:\n${story.baseText.slice(0, 2000)}` : ""}
 
-Identifica entre 2 y 4 lugares de Santiago de Chile mencionados en pasajes o citas de este libro (calles, plazas, barrios, edificios, cerros, ríos, parques). Para cada uno entrega coordenadas reales aproximadas en Santiago.
-
-Si no puedes identificar lugares específicos del libro con certeza, devuelve un array vacío.`;
+Devuelve entre 2 y 4 lugares de Santiago para construir una ruta literaria de esta obra. Usa Modo A (explícitos) si el texto menciona lugares concretos; si no, usa Modo B (temáticos) con 2-3 lugares que resuenen con la atmósfera del libro. Nunca devuelvas un array vacío salvo que sea imposible relacionar la obra con Santiago.`;
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
