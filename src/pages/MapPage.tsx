@@ -105,12 +105,12 @@ const MapPage = () => {
       }
 
       for (const anchor of anchors) {
-        const metro = findNearest(anchor, metroStations, 0.8);
+        const metro = findNearest(anchor, metroStations, searchRadiusKm);
         if (metro && !usedMetro.has(metro.id)) {
           usedMetro.add(metro.id);
           points.push({ lat: metro.lat, lng: metro.lng, type: "metro", label: `Metro ${metro.name}` });
         }
-        const cafe = findNearest(anchor, literaryCafes, 0.8);
+        const cafe = findNearest(anchor, literaryCafes, searchRadiusKm);
         if (cafe && !usedCafe.has(cafe.id)) {
           usedCafe.add(cafe.id);
           points.push({
