@@ -20,6 +20,7 @@ type RoutePoint = {
   type: "book" | "literary" | "metro" | "cafe";
   label: string;
   quote?: string;
+  kind?: "explicit" | "thematic";
 };
 
 type BookRoute = {
