@@ -159,7 +159,15 @@ const MapPage = () => {
     bookRoute?.points.map((p) => [p.lat, p.lng]) ?? [];
 
   return (
-    <div className={`relative h-screen w-full ${lightMode ? "map-light" : ""}`}>
+    <main className={`relative h-screen w-full ${lightMode ? "map-light" : ""}`}>
+      <Helmet>
+        <title>Mapa Literario de Santiago — Santiago Literario</title>
+        <meta name="description" content="Mapa interactivo de Santiago de Chile con historias literarias geolocalizadas y generador de rutas literarias con metro y cafés." />
+        <link rel="canonical" href="https://libroandante.lovable.app/map" />
+        <meta property="og:title" content="Mapa Literario de Santiago — Santiago Literario" />
+        <meta property="og:description" content="Mapa interactivo de Santiago con historias literarias geolocalizadas y rutas." />
+        <meta property="og:url" content="https://libroandante.lovable.app/map" />
+      </Helmet>
       <MapContainer
         center={SANTIAGO_CENTER}
         zoom={13}
