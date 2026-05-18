@@ -1,0 +1,17 @@
+# Santiago Literario
+
+> Aplicación educativa interactiva para explorar Santiago de Chile a través de historias literarias geolocalizadas: novelas, microcuentos y rutas literarias por la ciudad.
+
+Santiago Literario reúne fragmentos literarios situados en lugares reales de Santiago. Los lectores pueden recorrer un mapa interactivo, leer historias asociadas a cada punto, conversar con personajes mediante IA y seguir rutas temáticas por la ciudad.
+
+## Pages
+
+- [Inicio](/): Introducción al proyecto, historias destacadas y rutas literarias.
+- [Mapa Literario](/map): Mapa interactivo de Santiago con todas las historias y generador de rutas literarias.
+- [Catálogo de Historias](/stories): Buscador y filtro de novelas y microcuentos.
+- [Rutas Literarias](/routes): Itinerarios temáticos por barrios y autores de Santiago.
+- [Perfil](/profile): Progreso de lectura y logros del usuario.
+
+## Optional
+
+- [Historia ejemplo](/story/1): Ejemplo de página de detalle de una historia literaria.
