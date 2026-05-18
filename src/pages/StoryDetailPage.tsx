@@ -200,7 +200,7 @@ const StoryDetailPage = () => {
           </div>
         )}
       </div>
-    </div>
+    </main>
   );
 };
 
