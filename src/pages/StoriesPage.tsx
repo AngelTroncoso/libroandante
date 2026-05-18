@@ -1,5 +1,6 @@
 import { stories } from "@/data/stories";
 import { useState } from "react";
+import { Helmet } from "react-helmet-async";
 import StoryCard from "@/components/StoryCard";
 import { Search } from "lucide-react";
 
