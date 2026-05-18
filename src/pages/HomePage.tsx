@@ -198,7 +198,7 @@ const HomePage = () => {
           ))}
         </div>
       </section>
-    </div>
+    </main>
   );
 };
 
