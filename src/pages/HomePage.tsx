@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import { Helmet } from "react-helmet-async";
 import { MapPin, BookOpen, ChevronRight, Sparkles, Clock } from "lucide-react";
 import { stories } from "@/data/stories";
 import { routes } from "@/data/routes";
@@ -12,15 +13,25 @@ const HomePage = () => {
   const micro = stories.filter((s) => s.category === "microcuento");
 
   return (
-    <div className="safe-bottom min-h-screen">
+    <main className="safe-bottom min-h-screen">
+      <Helmet>
+        <title>Santiago Literario — Explora la ciudad a través de sus historias</title>
+        <meta name="description" content="Descubre Santiago de Chile a través de novelas, microcuentos y rutas literarias geolocalizadas en un mapa interactivo." />
+        <link rel="canonical" href="https://libroandante.lovable.app/" />
+        <meta property="og:title" content="Santiago Literario — Explora la ciudad a través de sus historias" />
+        <meta property="og:description" content="Descubre Santiago de Chile a través de novelas, microcuentos y rutas literarias geolocalizadas." />
+        <meta property="og:url" content="https://libroandante.lovable.app/" />
+      </Helmet>
       {/* Hero */}
       <div className="relative overflow-hidden bg-gradient-hero px-5 pb-6 pt-12">
         <div className="absolute -right-20 -top-20 h-60 w-60 rounded-full bg-primary/8 blur-3xl" />
         <div className="absolute -left-10 bottom-0 h-40 w-40 rounded-full bg-accent/8 blur-3xl" />
         <div className="relative">
           <h1 className="text-3xl font-bold leading-tight">
-            <span className="text-gradient-gold">Santiago</span>{" "}
-            <span className="text-foreground">Literario</span>
+            <span className="text-gradient-gold">Santiago Literario</span>
+            <span className="mt-1 block text-base font-medium text-foreground">
+              Explora la ciudad a través de sus historias
+            </span>
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Explora la ciudad a través de sus historias
@@ -187,7 +198,7 @@ const HomePage = () => {
           ))}
         </div>
       </section>
-    </div>
+    </main>
   );
 };
 

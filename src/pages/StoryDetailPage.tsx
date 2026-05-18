@@ -1,4 +1,5 @@
 import { useParams, useNavigate } from "react-router-dom";
+import { Helmet } from "react-helmet-async";
 import { ArrowLeft, MapPin, BookOpen, MessageCircle, Volume2, Sparkles, Check, Loader2 } from "lucide-react";
 import { getStoryById } from "@/data/stories";
 import { useProgress } from "@/contexts/ProgressContext";
@@ -70,13 +71,34 @@ const StoryDetailPage = () => {
   };
 
   return (
-    <div className="min-h-screen pb-8">
+    <main className="min-h-screen pb-8">
+      <Helmet>
+        <title>{`${story.title} — ${story.author} · Santiago Literario`}</title>
+        <meta name="description" content={story.summary.slice(0, 155)} />
+        <link rel="canonical" href={`https://libroandante.lovable.app/story/${story.id}`} />
+        <meta property="og:type" content="article" />
+        <meta property="og:title" content={`${story.title} — ${story.author}`} />
+        <meta property="og:description" content={story.summary.slice(0, 155)} />
+        <meta property="og:url" content={`https://libroandante.lovable.app/story/${story.id}`} />
+        <meta property="og:image" content={story.coverImage} />
+        <script type="application/ld+json">{JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "Article",
+          headline: story.title,
+          author: { "@type": "Person", name: story.author },
+          description: story.summary,
+          image: story.coverImage,
+          inLanguage: "es",
+          contentLocation: { "@type": "Place", name: story.locationName },
+        })}</script>
+      </Helmet>
       {/* Hero image */}
       <div className="relative h-64">
         <img src={story.coverImage} alt={story.title} className="h-full w-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent" />
         <button
           onClick={() => navigate(-1)}
+          aria-label="Volver a la página anterior"
           className="absolute left-4 top-4 rounded-full bg-card/80 p-2 backdrop-blur-sm"
         >
           <ArrowLeft className="h-5 w-5 text-foreground" />
@@ -110,7 +132,7 @@ const StoryDetailPage = () => {
             <MessageCircle className="h-4 w-4" />
             Hablar con {story.characterName || "personaje"}
           </button>
-          <button className="rounded-xl border border-border bg-card p-3">
+          <button aria-label="Reproducir audio de la historia" className="rounded-xl border border-border bg-card p-3">
             <Volume2 className="h-5 w-5 text-muted-foreground" />
           </button>
         </div>
@@ -178,7 +200,7 @@ const StoryDetailPage = () => {
           </div>
         )}
       </div>
-    </div>
+    </main>
   );
 };
 

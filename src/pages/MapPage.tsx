@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Helmet } from "react-helmet-async";
 import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from "react-leaflet";
 import L from "leaflet";
 import { useNavigate } from "react-router-dom";
@@ -158,7 +159,15 @@ const MapPage = () => {
     bookRoute?.points.map((p) => [p.lat, p.lng]) ?? [];
 
   return (
-    <div className={`relative h-screen w-full ${lightMode ? "map-light" : ""}`}>
+    <main className={`relative h-screen w-full ${lightMode ? "map-light" : ""}`}>
+      <Helmet>
+        <title>Mapa Literario de Santiago — Santiago Literario</title>
+        <meta name="description" content="Mapa interactivo de Santiago de Chile con historias literarias geolocalizadas y generador de rutas literarias con metro y cafés." />
+        <link rel="canonical" href="https://libroandante.lovable.app/map" />
+        <meta property="og:title" content="Mapa Literario de Santiago — Santiago Literario" />
+        <meta property="og:description" content="Mapa interactivo de Santiago con historias literarias geolocalizadas y rutas." />
+        <meta property="og:url" content="https://libroandante.lovable.app/map" />
+      </Helmet>
       <MapContainer
         center={SANTIAGO_CENTER}
         zoom={13}
@@ -274,6 +283,7 @@ const MapPage = () => {
         <div className="absolute bottom-20 left-4 right-4 z-[1000] animate-slide-up rounded-xl bg-card/95 p-4 shadow-card backdrop-blur-lg">
           <button
             onClick={() => setSelected(null)}
+            aria-label="Cerrar tarjeta de historia"
             className="absolute right-3 top-3 rounded-full bg-secondary p-1"
           >
             <X className="h-4 w-4 text-muted-foreground" />
@@ -286,7 +296,7 @@ const MapPage = () => {
             />
             <div className="flex-1">
               <span className="text-xs font-medium text-primary">{selected.author}</span>
-              <h3 className="text-base font-bold text-foreground">{selected.title}</h3>
+              <h2 className="text-base font-bold text-foreground">{selected.title}</h2>
               <div className="mt-1 flex items-center gap-1 text-muted-foreground">
                 <MapPin className="h-3 w-3" />
                 <span className="text-xs">{selected.locationName}</span>
@@ -329,7 +339,7 @@ const MapPage = () => {
           </div>
         </div>
       )}
-    </div>
+    </main>
   );
 };
 
