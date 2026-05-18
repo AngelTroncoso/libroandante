@@ -275,6 +275,7 @@ const MapPage = () => {
         <div className="absolute bottom-20 left-4 right-4 z-[1000] animate-slide-up rounded-xl bg-card/95 p-4 shadow-card backdrop-blur-lg">
           <button
             onClick={() => setSelected(null)}
+            aria-label="Cerrar tarjeta de historia"
             className="absolute right-3 top-3 rounded-full bg-secondary p-1"
           >
             <X className="h-4 w-4 text-muted-foreground" />
@@ -287,7 +288,7 @@ const MapPage = () => {
             />
             <div className="flex-1">
               <span className="text-xs font-medium text-primary">{selected.author}</span>
-              <h3 className="text-base font-bold text-foreground">{selected.title}</h3>
+              <h2 className="text-base font-bold text-foreground">{selected.title}</h2>
               <div className="mt-1 flex items-center gap-1 text-muted-foreground">
                 <MapPin className="h-3 w-3" />
                 <span className="text-xs">{selected.locationName}</span>
