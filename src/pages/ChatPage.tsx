@@ -155,7 +155,7 @@ const ChatPage = () => {
     <div className="flex h-screen flex-col bg-background">
       {/* Header */}
       <div className="flex items-center gap-3 border-b border-border bg-card/95 px-4 py-3 backdrop-blur-lg">
-        <button onClick={() => navigate(-1)} className="rounded-full p-1">
+        <button onClick={() => navigate(-1)} aria-label="Volver" className="rounded-full p-1">
           <ArrowLeft className="h-5 w-5 text-foreground" />
         </button>
         <img src={story.coverImage} alt="" className="h-9 w-9 rounded-full object-cover" />
@@ -218,18 +218,22 @@ const ChatPage = () => {
       {/* Input */}
       <div className="border-t border-border bg-card p-3 pb-[env(safe-area-inset-bottom)]">
         <div className="flex items-center gap-2">
+          <label htmlFor="chat-input" className="sr-only">Mensaje para {story.characterName}</label>
           <input
+            id="chat-input"
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleSend()}
             placeholder={`Pregunta a ${story.characterName}...`}
+            aria-label={`Mensaje para ${story.characterName}`}
             disabled={isLoading}
             className="flex-1 rounded-full border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50"
           />
           <button
             onClick={() => handleSend()}
             disabled={!input.trim() || isLoading}
+            aria-label="Enviar mensaje"
             className="rounded-full bg-gradient-gold p-2.5 text-primary-foreground shadow-glow disabled:opacity-40"
           >
             <Send className="h-4 w-4" />
