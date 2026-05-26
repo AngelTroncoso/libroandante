@@ -233,6 +233,7 @@ const MapPage = () => {
         // para que las paradas y el trazado aparezcan a la par.
         const geom = await fetchRoadGeometry(ordered);
         setRouteGeometry(geom);
+        setOsrmFallback(!geom);
         setBookRoute({ storyId: story.id, points: ordered });
         toast({
           title: "Ruta literaria generada",
@@ -243,6 +244,8 @@ const MapPage = () => {
       }
     } catch (e) {
       console.error("generateRoute error:", e);
+      const msg = e instanceof Error ? e.message : "Inténtalo de nuevo.";
+      setRouteError(msg);
       toast({
         title: "Error al generar ruta",
         description: e instanceof Error ? e.message : "Inténtalo de nuevo.",
