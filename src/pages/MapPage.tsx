@@ -215,15 +215,16 @@ const MapPage = () => {
         setRouteGeometry(null);
       } else {
         const ordered = orderPointsNearest(points);
+        // Pedimos la geometría por calles ANTES de pintar la ruta,
+        // para que las paradas y el trazado aparezcan a la par.
+        const geom = await fetchRoadGeometry(ordered);
+        setRouteGeometry(geom);
         setBookRoute({ storyId: story.id, points: ordered });
-        setRouteGeometry(null);
         toast({
           title: "Ruta literaria generada",
-          description: `${ordered.length - 1} paradas conectadas. Trazando recorrido por calles…`,
-        });
-        // Traza por calles en segundo plano
-        fetchRoadGeometry(ordered).then((geom) => {
-          if (geom) setRouteGeometry(geom);
+          description: geom
+            ? `${ordered.length - 1} paradas conectadas siguiendo las calles.`
+            : `${ordered.length - 1} paradas conectadas (trazado directo).`,
         });
       }
     } catch (e) {
