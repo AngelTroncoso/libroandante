@@ -158,6 +158,9 @@ const MapPage = () => {
 
   const generateRoute = async (story: Story) => {
     setRouteLoading(true);
+    setRouteError(null);
+    setOsrmFallback(false);
+    setLastRouteStory(story);
     try {
       const { data, error } = await supabase.functions.invoke("generate-book-route", {
         body: { story },
