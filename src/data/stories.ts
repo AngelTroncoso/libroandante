@@ -13,6 +13,7 @@ export const stories: Story[] = [
     category: "novela",
     coverImage: "https://images.unsplash.com/photo-1518998053901-5348d3961a04?w=400&h=300&fit=crop",
     characterName: "La Manuela",
+    characterGender: "female",
     timePeriod: "Años 60",
   },
   {
@@ -27,6 +28,7 @@ export const stories: Story[] = [
     category: "novela",
     coverImage: "https://images.unsplash.com/photo-1524492412937-b28074a5d7da?w=400&h=300&fit=crop",
     characterName: "Clara del Valle",
+    characterGender: "female",
     timePeriod: "Siglo XX",
   },
   {
@@ -41,6 +43,7 @@ export const stories: Story[] = [
     category: "novela",
     coverImage: "https://images.unsplash.com/photo-1597659840241-37e2b9c2f55f?w=400&h=300&fit=crop",
     characterName: "Aniceto Hevia",
+    characterGender: "male",
     timePeriod: "Años 30-40",
   },
   {
@@ -55,6 +58,7 @@ export const stories: Story[] = [
     category: "novela",
     coverImage: "https://images.unsplash.com/photo-1513836279014-a89f7a76ae86?w=400&h=300&fit=crop",
     characterName: "Andrés Ábalos",
+    characterGender: "male",
     timePeriod: "Años 50",
   },
   {
@@ -69,6 +73,7 @@ export const stories: Story[] = [
     category: "microcuento",
     coverImage: "https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?w=400&h=300&fit=crop",
     characterName: "Pablo",
+    characterGender: "male",
     timePeriod: "Siglo XIX",
   },
   {
@@ -83,6 +88,7 @@ export const stories: Story[] = [
     category: "novela",
     coverImage: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400&h=300&fit=crop",
     characterName: "Altazor",
+    characterGender: "male",
     timePeriod: "Años 30",
   },
   {
@@ -97,6 +103,7 @@ export const stories: Story[] = [
     category: "microcuento",
     coverImage: "https://images.unsplash.com/photo-1499209974431-9dddcece7f88?w=400&h=300&fit=crop",
     characterName: "El poeta",
+    characterGender: "male",
     timePeriod: "Años 20",
   },
   {
@@ -111,6 +118,7 @@ export const stories: Story[] = [
     category: "novela",
     coverImage: "https://images.unsplash.com/photo-1509023464722-18d996393ca8?w=400&h=300&fit=crop",
     characterName: "El Mudito",
+    characterGender: "male",
     timePeriod: "Años 70",
   },
   {
@@ -125,6 +133,7 @@ export const stories: Story[] = [
     category: "novela",
     coverImage: "https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?w=400&h=300&fit=crop",
     characterName: "Martín Rivas",
+    characterGender: "male",
     timePeriod: "Siglo XIX",
   },
   {
@@ -139,6 +148,7 @@ export const stories: Story[] = [
     category: "novela",
     coverImage: "https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=400&h=300&fit=crop",
     characterName: "Pablo Neruda",
+    characterGender: "male",
     timePeriod: "Años 50",
   },
   {
@@ -153,6 +163,7 @@ export const stories: Story[] = [
     category: "novela",
     coverImage: "https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?w=400&h=300&fit=crop",
     characterName: "Ana María",
+    characterGender: "female",
     timePeriod: "Años 30",
   },
   {
@@ -167,6 +178,7 @@ export const stories: Story[] = [
     category: "microcuento",
     coverImage: "https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?w=400&h=300&fit=crop",
     characterName: "Papelucho",
+    characterGender: "male",
     timePeriod: "Años 40-50",
   },
   {
@@ -181,6 +193,7 @@ export const stories: Story[] = [
     category: "novela",
     coverImage: "https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=400&h=300&fit=crop",
     characterName: "Arturo Belano",
+    characterGender: "male",
     timePeriod: "Años 70",
   },
   {
@@ -195,6 +208,7 @@ export const stories: Story[] = [
     category: "novela",
     coverImage: "https://images.unsplash.com/photo-1504701954957-2010ec3bcec1?w=400&h=300&fit=crop",
     characterName: "El narrador",
+    characterGender: "male",
     timePeriod: "Años 50",
   },
   {
@@ -209,6 +223,7 @@ export const stories: Story[] = [
     category: "novela",
     coverImage: "https://images.unsplash.com/photo-1494500764479-0c8f2919a3d8?w=400&h=300&fit=crop",
     characterName: "Eloy",
+    characterGender: "male",
     timePeriod: "Años 60",
   },
   {
@@ -223,6 +238,7 @@ export const stories: Story[] = [
     category: "novela",
     coverImage: "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=400&h=300&fit=crop",
     characterName: "Matías Vicuña",
+    characterGender: "male",
     timePeriod: "1988",
   },
   {
@@ -237,6 +253,7 @@ export const stories: Story[] = [
     category: "novela",
     coverImage: "https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=400&h=300&fit=crop",
     characterName: "L. Iluminada",
+    characterGender: "female",
     timePeriod: "Años 80",
   },
   {
@@ -251,6 +268,7 @@ export const stories: Story[] = [
     category: "novela",
     coverImage: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=300&fit=crop",
     characterName: "La protagonista",
+    characterGender: "female",
     timePeriod: "Años 30",
   },
   {
@@ -265,6 +283,7 @@ export const stories: Story[] = [
     category: "novela",
     coverImage: "https://images.unsplash.com/photo-1469474968028-56623f02e42e?w=400&h=300&fit=crop",
     characterName: "Inés Suárez",
+    characterGender: "female",
     timePeriod: "Siglo XVI",
   },
   {
@@ -279,6 +298,7 @@ export const stories: Story[] = [
     category: "microcuento",
     coverImage: "https://images.unsplash.com/photo-1498036882173-b41c28a8ba34?w=400&h=300&fit=crop",
     characterName: "Pablo Acuña",
+    characterGender: "male",
     timePeriod: "Siglo XIX",
   },
   {
@@ -293,6 +313,7 @@ export const stories: Story[] = [
     category: "novela",
     coverImage: "https://images.unsplash.com/photo-1532012197267-da84d127e765?w=400&h=300&fit=crop",
     characterName: "Padre Urrutia Lacroix",
+    characterGender: "male",
     timePeriod: "Años 70-80",
   },
   {
@@ -307,6 +328,7 @@ export const stories: Story[] = [
     category: "novela",
     coverImage: "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=400&h=300&fit=crop",
     characterName: "La Reina Isabel",
+    characterGender: "female",
     timePeriod: "Años 50",
   },
 ];
