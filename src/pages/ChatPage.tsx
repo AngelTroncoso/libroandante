@@ -116,7 +116,7 @@ const ChatPage = () => {
             "Content-Type": "application/json",
             Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
           },
-          body: JSON.stringify({ text }),
+          body: JSON.stringify({ text, gender: story.characterGender }),
         }
       );
       if (!resp.ok) throw new Error(`TTS HTTP ${resp.status}`);
