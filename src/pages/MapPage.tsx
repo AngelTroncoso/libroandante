@@ -126,24 +126,31 @@ const MapPage = () => {
     return ordered;
   };
 
-  // Trae la geometría real (calles) usando OSRM público
+  // Trae la geometría real (calles) usando OSRM público (con caché en sessionStorage)
   const fetchRoadGeometry = async (pts: RoutePoint[]): Promise<[number, number][] | null> => {
     if (pts.length < 2) return null;
+    const coords = pts.map((p) => `${p.lng.toFixed(5)},${p.lat.toFixed(5)}`).join(";");
+    const cacheKey = `osrm:${coords}`;
     try {
-      const coords = pts.map((p) => `${p.lng},${p.lat}`).join(";");
-      const url = `https://router.project-osrm.org/route/v1/foot/${coords}?overview=full&geometries=geojson`;
+      const cached = sessionStorage.getItem(cacheKey);
+      if (cached) return JSON.parse(cached) as [number, number][];
+    } catch {}
+    try {
+      const url = `https://router.project-osrm.org/route/v1/foot/${coords}?overview=simplified&geometries=geojson`;
       const res = await fetch(url);
       if (!res.ok) return null;
       const data = await res.json();
       const line = data?.routes?.[0]?.geometry?.coordinates as [number, number][] | undefined;
       if (!line) return null;
-      // GeoJSON viene [lng,lat] -> convertir a [lat,lng]
-      return line.map(([lng, lat]) => [lat, lng]);
+      const latlng = line.map(([lng, lat]) => [lat, lng] as [number, number]);
+      try { sessionStorage.setItem(cacheKey, JSON.stringify(latlng)); } catch {}
+      return latlng;
     } catch (e) {
       console.warn("OSRM route failed, fallback to straight line", e);
       return null;
     }
   };
+
 
   const generateRoute = async (story: Story) => {
     setRouteLoading(true);
