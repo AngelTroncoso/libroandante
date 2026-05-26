@@ -66,6 +66,97 @@ const ChatPage = () => {
 
   if (!story) return null;
 
+  const speak = (text: string) => {
+    if (!ttsSupported || !voiceEnabled || !text) return;
+    if (lastSpokenRef.current === text) return;
+    lastSpokenRef.current = text;
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "es-CL";
+      utter.rate = 0.95;
+      const voices = window.speechSynthesis.getVoices();
+      const esVoice =
+        voices.find((v) => v.lang?.toLowerCase().startsWith("es-cl")) ||
+        voices.find((v) => v.lang?.toLowerCase().startsWith("es-")) ||
+        voices.find((v) => v.lang?.toLowerCase().startsWith("es"));
+      if (esVoice) utter.voice = esVoice;
+      window.speechSynthesis.speak(utter);
+    } catch (e) {
+      console.warn("TTS error:", e);
+    }
+  };
+
+  const toggleVoice = () => {
+    if (!ttsSupported) {
+      toast({ title: "Voz no disponible", description: "Tu navegador no soporta síntesis de voz.", variant: "destructive" });
+      return;
+    }
+    if (voiceEnabled) {
+      window.speechSynthesis.cancel();
+      setVoiceEnabled(false);
+    } else {
+      setVoiceEnabled(true);
+    }
+  };
+
+  const toggleMic = () => {
+    if (!speechSupported) {
+      toast({
+        title: "Micrófono no disponible",
+        description: "Tu navegador no soporta reconocimiento de voz. Prueba Chrome o Safari móvil.",
+        variant: "destructive",
+      });
+      return;
+    }
+    if (isListening) {
+      try { recognitionRef.current?.stop(); } catch {}
+      return;
+    }
+    const SR = getSpeechRecognition()!;
+    const rec = new SR();
+    rec.lang = "es-CL";
+    rec.interimResults = true;
+    rec.continuous = false;
+    rec.maxAlternatives = 1;
+
+    let finalText = "";
+    rec.onresult = (e: any) => {
+      let interim = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const transcript = e.results[i][0].transcript;
+        if (e.results[i].isFinal) finalText += transcript;
+        else interim += transcript;
+      }
+      setInterimText(interim);
+    };
+    rec.onerror = (e: any) => {
+      console.warn("SpeechRecognition error:", e.error);
+      if (e.error === "not-allowed") {
+        toast({ title: "Permiso denegado", description: "Habilita el micrófono en tu navegador.", variant: "destructive" });
+      }
+      setIsListening(false);
+      setInterimText("");
+    };
+    rec.onend = () => {
+      setIsListening(false);
+      setInterimText("");
+      const toSend = finalText.trim();
+      if (toSend) handleSend(toSend);
+    };
+    recognitionRef.current = rec;
+    setIsListening(true);
+    try {
+      // Ensure TTS isn't speaking over the mic
+      if (ttsSupported) window.speechSynthesis.cancel();
+      rec.start();
+    } catch (err) {
+      console.warn("rec.start failed", err);
+      setIsListening(false);
+    }
+  };
+
+
   const handleSend = async (text?: string) => {
     const msg = text || input.trim();
     if (!msg || isLoading) return;
