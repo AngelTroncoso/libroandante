@@ -259,6 +259,8 @@ const MapPage = () => {
   const clearRoute = () => {
     setBookRoute(null);
     setRouteGeometry(null);
+    setRouteError(null);
+    setOsrmFallback(false);
   };
 
   const autoRouteStoryId = (location.state as { autoRouteStoryId?: string } | null)?.autoRouteStoryId;
