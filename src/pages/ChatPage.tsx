@@ -158,7 +158,7 @@ const ChatPage = () => {
         <button onClick={() => navigate(-1)} aria-label="Volver" className="rounded-full p-1">
           <ArrowLeft className="h-5 w-5 text-foreground" />
         </button>
-        <img src={story.coverImage} alt="" className="h-9 w-9 rounded-full object-cover" />
+        <BookCover story={story} alt="" className="h-9 w-9 rounded-full object-cover" />
         <div>
           <h1 className="text-sm font-bold text-foreground">{story.characterName}</h1>
           <p className="text-[10px] text-muted-foreground">{story.title}</p>

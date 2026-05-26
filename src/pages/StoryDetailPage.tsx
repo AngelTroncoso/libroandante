@@ -6,6 +6,7 @@ import { useProgress } from "@/contexts/ProgressContext";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
+import BookCover from "@/components/BookCover";
 
 const StoryDetailPage = () => {
   const { id } = useParams<{ id: string }>();
@@ -94,7 +95,7 @@ const StoryDetailPage = () => {
       </Helmet>
       {/* Hero image */}
       <div className="relative h-64">
-        <img src={story.coverImage} alt={story.title} className="h-full w-full object-cover" />
+        <BookCover story={story} loading="eager" className="h-full w-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent" />
         <button
           onClick={() => navigate(-1)}
