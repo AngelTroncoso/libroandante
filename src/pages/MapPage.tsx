@@ -211,14 +211,21 @@ const MapPage = () => {
           title: "Sin paradas adicionales",
           description: "No se encontraron lugares cercanos para esta historia.",
         });
+        setBookRoute({ storyId: story.id, points });
+        setRouteGeometry(null);
       } else {
+        const ordered = orderPointsNearest(points);
+        setBookRoute({ storyId: story.id, points: ordered });
+        setRouteGeometry(null);
         toast({
           title: "Ruta literaria generada",
-          description: `${points.length - 1} paradas conectadas con el libro.`,
+          description: `${ordered.length - 1} paradas conectadas. Trazando recorrido por calles…`,
+        });
+        // Traza por calles en segundo plano
+        fetchRoadGeometry(ordered).then((geom) => {
+          if (geom) setRouteGeometry(geom);
         });
       }
-
-      setBookRoute({ storyId: story.id, points });
     } catch (e) {
       console.error("generateRoute error:", e);
       toast({
