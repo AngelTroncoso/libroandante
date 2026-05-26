@@ -6,14 +6,16 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-// Default Spanish-capable voice (Sarah). Multilingual v2 handles es-CL well.
+// Default Spanish-capable voice (Sarah, female). Multilingual v2 handles es-CL well.
 const DEFAULT_VOICE_ID = "EXAVITQu4vr4xnSDxMaL";
+const FEMALE_VOICE_ID = "EXAVITQu4vr4xnSDxMaL"; // Sarah
+const MALE_VOICE_ID = "JBFqnCBsd6RMkjVDRZzb"; // George
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const { text, voiceId } = await req.json();
+    const { text, voiceId, gender } = await req.json();
 
     if (!text || typeof text !== "string") {
       return new Response(JSON.stringify({ error: "Missing text" }), {
@@ -24,7 +26,11 @@ serve(async (req) => {
 
     // Trim oversized inputs to keep latency/cost reasonable
     const safeText = text.trim().slice(0, 2000);
-    const vId = (typeof voiceId === "string" && voiceId.trim()) || DEFAULT_VOICE_ID;
+    const voiceByGender =
+      gender === "male" ? MALE_VOICE_ID :
+      gender === "female" ? FEMALE_VOICE_ID :
+      DEFAULT_VOICE_ID;
+    const vId = (typeof voiceId === "string" && voiceId.trim()) || voiceByGender;
 
     const ELEVENLABS_API_KEY = Deno.env.get("ELEVENLABS_API_KEY");
     if (!ELEVENLABS_API_KEY) {
