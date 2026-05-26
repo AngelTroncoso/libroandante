@@ -58,6 +58,37 @@ const FlyToStory = ({ lat, lng }: { lat: number; lng: number }) => {
   return null;
 };
 
+const FitRouteBounds = ({ points }: { points: { lat: number; lng: number }[] }) => {
+  const map = useMap();
+  useEffect(() => {
+    if (points.length < 2) return;
+    const bounds = L.latLngBounds(points.map((p) => [p.lat, p.lng] as [number, number]));
+    map.flyToBounds(bounds, { padding: [80, 80], maxZoom: 15, duration: 0.8 });
+  }, [points, map]);
+  return null;
+};
+
+const MapResizer = ({ deps }: { deps: unknown[] }) => {
+  const map = useMap();
+  useEffect(() => {
+    const invalidate = () => map.invalidateSize();
+    const t0 = setTimeout(invalidate, 0);
+    const t1 = setTimeout(invalidate, 250);
+    const t2 = setTimeout(invalidate, 600);
+    const container = map.getContainer();
+    const ro = new ResizeObserver(() => invalidate());
+    ro.observe(container);
+    return () => {
+      clearTimeout(t0);
+      clearTimeout(t1);
+      clearTimeout(t2);
+      ro.disconnect();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, ...deps]);
+  return null;
+};
+
 const MapPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
