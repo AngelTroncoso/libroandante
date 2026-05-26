@@ -1,79 +1,46 @@
+## Portadas reales de libros vía Open Library
 
-## Objetivo
+Nota: Open Library es un servicio público y gratuito — no requiere login ni API key. Eso es bueno porque significa cero fricción y nada que romper en producción. Si más adelante quieres una fuente curada chilena con login, podemos cambiar la estrategia.
 
-Cuando el usuario seleccione un libro/historia en el mapa, mostrar una **ruta visual con línea punteada** que conecte:
-1. La ubicación principal del libro
-2. Lugares mencionados en pasajes o citas del libro (generados por IA)
-3. Estaciones de metro cercanas
-4. Cafés literarios cercanos como puntos de descanso
+### Cómo funciona Open Library Covers
 
-La ruta debe permanecer visible incluso después de cerrar la tarjeta del libro, hasta que el usuario seleccione otro libro o limpie la ruta.
+Endpoint sin autenticación:
+- Por título+autor: `https://openlibrary.org/search.json?title={t}&author={a}&limit=1` → devuelve `cover_i`
+- Imagen: `https://covers.openlibrary.org/b/id/{cover_i}-L.jpg` (S/M/L)
 
-## Cómo funcionará
+### Cambios
 
-1. Usuario toca un marcador de libro en el mapa (ej: "El lugar sin límites")
-2. Aparece la tarjeta del libro como ahora + un botón nuevo: **"Generar ruta del libro"**
-3. Al pulsarlo, una edge function de IA (Gemini) devuelve 2-4 ubicaciones literarias mencionadas en el libro con coordenadas en Santiago
-4. El frontend cruza esas coordenadas con un dataset local de metros y cafés literarios de Santiago para añadir paradas cercanas (radio ~500 m)
-5. Se dibuja en el mapa una **polyline punteada dorada** que conecta: libro → lugares literarios → metro más cercano → café literario más cercano
-6. Cada punto extra usa un marcador propio (📍 lugar, 🚇 metro, ☕ café)
-7. Botón "Limpiar ruta" en la tarjeta para quitar la polyline
+1. **`src/lib/covers.ts`** (nuevo)
+   - `fetchCover(title, author)`: busca en Open Library, devuelve URL de portada o `null`.
+   - Cache en `localStorage` (`cover:{storyId}` → URL o `"none"`) para evitar refetch en cada visita.
 
-## Arquitectura técnica
+2. **`src/hooks/useBookCover.ts`** (nuevo)
+   - Hook que recibe `story` y devuelve `{ coverUrl, isLoading }`.
+   - Lee del cache primero, si no llama a `fetchCover`.
+   - Fallback al `story.coverImage` actual (Unsplash) mientras carga o si Open Library no encuentra nada.
 
-### Nuevos archivos
+3. **`src/components/StoryCard.tsx`** (editar)
+   - Reemplazar el `<img src={story.coverImage}>` por el resultado del hook.
+   - Mostrar skeleton sutil mientras carga.
+   - Aplica a las 3 variantes (vertical, horizontal, compact).
 
-| Archivo | Propósito |
-|---|---|
-| `supabase/functions/generate-book-route/index.ts` | Edge function: recibe título, autor, baseText y locationName del libro. Pide a Gemini un JSON con 2-4 lugares de Santiago mencionados en pasajes/citas, cada uno con `name`, `lat`, `lng`, `quote` (cita del libro que lo menciona) |
-| `src/data/landmarks.ts` | Dataset local de ~15 estaciones de metro céntricas + ~10 cafés literarios de Santiago (Café Literario Parque Bustamante, Lastarria, Café del Opera, etc.) con lat/lng |
-| `src/lib/geo.ts` | Helper `haversineDistance()` y `findNearest(point, list, maxKm)` |
+4. **`src/pages/StoryDetailPage.tsx`** (editar)
+   - Misma sustitución en la imagen hero.
 
-### Archivos modificados
+5. **`src/components/RouteStopsPanel.tsx`** (editar si muestra portadas)
+   - Verificar y aplicar el hook si renderiza imágenes de historias.
 
-| Archivo | Cambio |
-|---|---|
-| `src/pages/MapPage.tsx` | Importar `Polyline` de react-leaflet. Estado nuevo: `bookRoute` con `{ storyId, points: Array<{lat, lng, type, label, quote?}> }`. Renderizar marcadores extra (metro/café/lugar) con iconos divIcon distintos. Renderizar `<Polyline positions={...} dashArray="8 8" color="hsl(38 92% 50%)" weight={3} />`. Botón en la tarjeta de libro: "Generar ruta literaria" / "Limpiar ruta" |
-| `src/index.css` | Estilos para los nuevos marcadores `.landmark-marker.metro`, `.landmark-marker.cafe`, `.landmark-marker.literary` |
-| `supabase/config.toml` | Registrar la nueva edge function (auto) |
+### Por qué no necesitas login
 
-### Flujo de datos
+Tu intuición de "login para presentación profesional" tiene sentido para catálogos comerciales (Cámara Chilena del Libro, BuscaLibre), pero Open Library cubre los 22 títulos del corpus (Donoso, Bombal, Lillo, Neruda, Bolaño, Allende, Blest Gana, etc.) sin autenticación y con derechos de uso permisivos para mostrar portadas en contexto editorial/educativo.
 
-```text
-Click marcador libro
-   │
-   ▼
-Tarjeta libro + botón "Generar ruta literaria"
-   │
-   ▼
-invoke('generate-book-route', { story })
-   │
-   ▼
-Gemini devuelve JSON: [{ name, lat, lng, quote }, …]
-   │
-   ▼
-Frontend: por cada punto literario,
-  buscar metro más cercano (<800 m)
-  buscar café literario más cercano (<800 m)
-   │
-   ▼
-Polyline punteada dorada conecta todo en orden
-Marcadores extra renderizados con iconos por tipo
-```
+### Riesgos y mitigación
 
-### Modelo IA
+- **Algunas portadas pueden no existir** en Open Library → fallback automático a la imagen actual de Unsplash.
+- **Latencia inicial** en la primera carga → cache en localStorage tras la primera búsqueda; el resto de visitas son instantáneas.
+- **CORS** → Open Library permite CORS público, no necesita edge function proxy.
 
-- `google/gemini-2.5-flash` vía Lovable AI Gateway (ya configurado)
-- Respuesta forzada a JSON estricto con `response_format: { type: "json_object" }`
-- Prompt pedirá lugares **realmente mencionados** en el libro y descartará invenciones cuando no existan
+### Fuera de alcance
 
-### UX de fallback
-
-- Si Gemini no devuelve lugares válidos → toast "No se encontraron lugares específicos en este libro" y solo se muestra metro+café cercanos a la ubicación principal
-- Estado de carga con spinner en el botón
-- La ruta persiste al cerrar la tarjeta; se limpia al seleccionar otro libro o pulsar "Limpiar ruta"
-
-## Resumen de archivos
-
-- **Crear**: `supabase/functions/generate-book-route/index.ts`, `src/data/landmarks.ts`, `src/lib/geo.ts`
-- **Modificar**: `src/pages/MapPage.tsx`, `src/index.css`
+- No se tocan rutas, ProgressContext, ni lógica de mapa.
+- No se modifican los datos de `stories.ts` (los URLs de Unsplash se mantienen como fallback).

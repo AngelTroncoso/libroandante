@@ -2,6 +2,7 @@ import { Story } from "@/types";
 import { useNavigate } from "react-router-dom";
 import { MapPin, BookOpen } from "lucide-react";
 import { useProgress } from "@/contexts/ProgressContext";
+import BookCover from "@/components/BookCover";
 
 interface StoryCardProps {
   story: Story;
@@ -19,9 +20,8 @@ const StoryCard = ({ story, variant = "vertical" }: StoryCardProps) => {
         onClick={() => navigate(`/story/${story.id}`)}
         className="flex min-w-[280px] gap-3 rounded-lg bg-card p-3 shadow-card transition-transform active:scale-[0.98]"
       >
-        <img
-          src={story.coverImage}
-          alt={story.title}
+        <BookCover
+          story={story}
           className="h-20 w-20 rounded-md object-cover"
         />
         <div className="flex flex-1 flex-col items-start text-left">
@@ -47,9 +47,8 @@ const StoryCard = ({ story, variant = "vertical" }: StoryCardProps) => {
         onClick={() => navigate(`/story/${story.id}`)}
         className="flex items-center gap-3 rounded-lg bg-card p-3 transition-colors hover:bg-secondary"
       >
-        <img
-          src={story.coverImage}
-          alt={story.title}
+        <BookCover
+          story={story}
           className="h-12 w-12 rounded-md object-cover"
         />
         <div className="flex-1 text-left">
@@ -67,9 +66,8 @@ const StoryCard = ({ story, variant = "vertical" }: StoryCardProps) => {
       className="group min-w-[160px] overflow-hidden rounded-xl bg-card shadow-card transition-transform active:scale-[0.97]"
     >
       <div className="relative">
-        <img
-          src={story.coverImage}
-          alt={story.title}
+        <BookCover
+          story={story}
           className="h-36 w-full object-cover transition-transform group-hover:scale-105"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-card/90 to-transparent" />

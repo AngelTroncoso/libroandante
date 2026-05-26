@@ -4,6 +4,7 @@ import { MapPin, BookOpen, ChevronRight, Sparkles, Clock } from "lucide-react";
 import { stories } from "@/data/stories";
 import { routes } from "@/data/routes";
 import { useProgress } from "@/contexts/ProgressContext";
+import BookCover from "@/components/BookCover";
 
 const HomePage = () => {
   const navigate = useNavigate();
@@ -87,9 +88,8 @@ const HomePage = () => {
               className="group w-40 shrink-0 overflow-hidden rounded-xl bg-card shadow-card transition-transform active:scale-[0.97]"
             >
               <div className="relative aspect-[3/4]">
-                <img
-                  src={story.coverImage}
-                  alt={story.title}
+                <BookCover
+                  story={story}
                   className="h-full w-full object-cover transition-transform group-hover:scale-105"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-card via-transparent to-transparent" />
@@ -156,9 +156,8 @@ const HomePage = () => {
               onClick={() => navigate(`/story/${story.id}`)}
               className="flex min-w-[260px] shrink-0 gap-3 rounded-xl bg-card p-3 shadow-card transition-transform active:scale-[0.98]"
             >
-              <img
-                src={story.coverImage}
-                alt={story.title}
+              <BookCover
+                story={story}
                 className="h-20 w-16 rounded-lg object-cover"
               />
               <div className="flex flex-1 flex-col justify-center text-left">
@@ -184,9 +183,8 @@ const HomePage = () => {
               onClick={() => navigate(`/story/${story.id}`)}
               className="flex w-full items-center gap-3 rounded-xl bg-card p-3 text-left transition-colors hover:bg-secondary"
             >
-              <img
-                src={story.coverImage}
-                alt={story.title}
+              <BookCover
+                story={story}
                 className="h-12 w-12 rounded-lg object-cover"
               />
               <div className="flex-1">

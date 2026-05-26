@@ -13,6 +13,7 @@ import { toast } from "@/hooks/use-toast";
 import { metroStations, literaryCafes } from "@/data/landmarks";
 import { findNearest } from "@/lib/geo";
 import { RouteStopsPanel } from "@/components/RouteStopsPanel";
+import BookCover from "@/components/BookCover";
 
 const SANTIAGO_CENTER: [number, number] = [-33.4372, -70.6506];
 
@@ -289,9 +290,8 @@ const MapPage = () => {
             <X className="h-4 w-4 text-muted-foreground" />
           </button>
           <div className="flex gap-3">
-            <img
-              src={selected.coverImage}
-              alt={selected.title}
+            <BookCover
+              story={selected}
               className="h-24 w-20 rounded-lg object-cover"
             />
             <div className="flex-1">

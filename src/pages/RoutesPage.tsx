@@ -5,6 +5,7 @@ import { ChevronRight, Clock, MapPin, Navigation, Sparkles, Loader2 } from "luci
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
+import BookCover from "@/components/BookCover";
 
 const RoutesPage = () => {
   const navigate = useNavigate();
@@ -117,9 +118,8 @@ const RoutesPage = () => {
                     <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/20 text-xs font-bold text-primary">
                       {idx + 1}
                     </span>
-                    <img
-                      src={story!.coverImage}
-                      alt={story!.title}
+                    <BookCover
+                      story={story!}
                       className="h-10 w-10 rounded-md object-cover"
                     />
                     <div className="flex-1 text-left">
