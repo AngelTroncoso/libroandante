@@ -311,17 +311,30 @@ const MapPage = () => {
           />
         ))}
 
-        {/* Polyline punteada de la ruta */}
+        {/* Trazado de la ruta: por calles (OSRM) si disponible, sino dashed recta */}
         {bookRoute && polylinePositions.length > 1 && (
-          <Polyline
-            positions={polylinePositions}
-            pathOptions={{
-              color: "hsl(38, 92%, 50%)",
-              weight: 3,
-              dashArray: "8 8",
-              opacity: 0.9,
-            }}
-          />
+          routeGeometry && routeGeometry.length > 1 ? (
+            <Polyline
+              positions={routeGeometry}
+              pathOptions={{
+                color: "hsl(38, 92%, 50%)",
+                weight: 5,
+                opacity: 0.9,
+                lineJoin: "round",
+                lineCap: "round",
+              }}
+            />
+          ) : (
+            <Polyline
+              positions={polylinePositions}
+              pathOptions={{
+                color: "hsl(38, 92%, 50%)",
+                weight: 3,
+                dashArray: "8 8",
+                opacity: 0.7,
+              }}
+            />
+          )
         )}
 
         {/* Marcadores extra de la ruta */}
