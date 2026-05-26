@@ -238,7 +238,10 @@ const MapPage = () => {
     }
   };
 
-  const clearRoute = () => setBookRoute(null);
+  const clearRoute = () => {
+    setBookRoute(null);
+    setRouteGeometry(null);
+  };
 
   const autoRouteStoryId = (location.state as { autoRouteStoryId?: string } | null)?.autoRouteStoryId;
   useEffect(() => {
