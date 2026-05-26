@@ -58,6 +58,37 @@ const FlyToStory = ({ lat, lng }: { lat: number; lng: number }) => {
   return null;
 };
 
+const FitRouteBounds = ({ points }: { points: { lat: number; lng: number }[] }) => {
+  const map = useMap();
+  useEffect(() => {
+    if (points.length < 2) return;
+    const bounds = L.latLngBounds(points.map((p) => [p.lat, p.lng] as [number, number]));
+    map.flyToBounds(bounds, { padding: [80, 80], maxZoom: 15, duration: 0.8 });
+  }, [points, map]);
+  return null;
+};
+
+const MapResizer = ({ deps }: { deps: unknown[] }) => {
+  const map = useMap();
+  useEffect(() => {
+    const invalidate = () => map.invalidateSize();
+    const t0 = setTimeout(invalidate, 0);
+    const t1 = setTimeout(invalidate, 250);
+    const t2 = setTimeout(invalidate, 600);
+    const container = map.getContainer();
+    const ro = new ResizeObserver(() => invalidate());
+    ro.observe(container);
+    return () => {
+      clearTimeout(t0);
+      clearTimeout(t1);
+      clearTimeout(t2);
+      ro.disconnect();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, ...deps]);
+  return null;
+};
+
 const MapPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -162,7 +193,6 @@ const MapPage = () => {
     const story = stories.find((s) => s.id === autoRouteStoryId);
     if (!story) return;
     setSelected(story);
-    setFlyTo({ lat: story.latitude, lng: story.longitude });
     generateRoute(story);
     navigate(location.pathname, { replace: true, state: {} });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -173,7 +203,10 @@ const MapPage = () => {
     bookRoute?.points.map((p) => [p.lat, p.lng]) ?? [];
 
   return (
-    <main className={`relative h-screen w-full ${lightMode ? "map-light" : ""}`}>
+    <main
+      className={`relative w-full ${lightMode ? "map-light" : ""}`}
+      style={{ height: "100dvh" }}
+    >
       <Helmet>
         <title>Mapa Literario de Santiago — Santiago Literario</title>
         <meta name="description" content="Mapa interactivo de Santiago de Chile con historias literarias geolocalizadas y generador de rutas literarias con metro y cafés." />
@@ -196,7 +229,12 @@ const MapPage = () => {
               : "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
           }
         />
-        {flyTo && <FlyToStory lat={flyTo.lat} lng={flyTo.lng} />}
+        <MapResizer deps={[!!bookRoute, !!selected, lightMode]} />
+        {bookRoute && bookRoute.points.length > 1 ? (
+          <FitRouteBounds points={bookRoute.points} />
+        ) : (
+          flyTo && <FlyToStory lat={flyTo.lat} lng={flyTo.lng} />
+        )}
 
         {stories.map((story) => (
           <Marker
