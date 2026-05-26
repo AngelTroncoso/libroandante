@@ -99,6 +99,10 @@ const MapPage = () => {
   const [bookRoute, setBookRoute] = useState<BookRoute | null>(null);
   const [routeLoading, setRouteLoading] = useState(false);
   const [routeGeometry, setRouteGeometry] = useState<[number, number][] | null>(null);
+  const [mapReady, setMapReady] = useState(false);
+  const [routeError, setRouteError] = useState<string | null>(null);
+  const [osrmFallback, setOsrmFallback] = useState(false);
+  const [lastRouteStory, setLastRouteStory] = useState<Story | null>(null);
 
   // Ordena puntos con vecino-más-cercano (greedy TSP) empezando desde el libro
   const orderPointsNearest = (pts: RoutePoint[]): RoutePoint[] => {
@@ -154,6 +158,9 @@ const MapPage = () => {
 
   const generateRoute = async (story: Story) => {
     setRouteLoading(true);
+    setRouteError(null);
+    setOsrmFallback(false);
+    setLastRouteStory(story);
     try {
       const { data, error } = await supabase.functions.invoke("generate-book-route", {
         body: { story },
@@ -226,6 +233,7 @@ const MapPage = () => {
         // para que las paradas y el trazado aparezcan a la par.
         const geom = await fetchRoadGeometry(ordered);
         setRouteGeometry(geom);
+        setOsrmFallback(!geom);
         setBookRoute({ storyId: story.id, points: ordered });
         toast({
           title: "Ruta literaria generada",
@@ -236,6 +244,8 @@ const MapPage = () => {
       }
     } catch (e) {
       console.error("generateRoute error:", e);
+      const msg = e instanceof Error ? e.message : "Inténtalo de nuevo.";
+      setRouteError(msg);
       toast({
         title: "Error al generar ruta",
         description: e instanceof Error ? e.message : "Inténtalo de nuevo.",
@@ -249,6 +259,8 @@ const MapPage = () => {
   const clearRoute = () => {
     setBookRoute(null);
     setRouteGeometry(null);
+    setRouteError(null);
+    setOsrmFallback(false);
   };
 
   const autoRouteStoryId = (location.state as { autoRouteStoryId?: string } | null)?.autoRouteStoryId;
@@ -302,6 +314,7 @@ const MapPage = () => {
           updateWhenZooming={false}
           keepBuffer={2}
           crossOrigin={true}
+          eventHandlers={{ load: () => setMapReady(true) }}
           url={
             lightMode
               ? "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
@@ -379,6 +392,55 @@ const MapPage = () => {
             </Marker>
           ))}
       </MapContainer>
+
+      {/* Skeleton de carga del mapa */}
+      {!mapReady && (
+        <div className="pointer-events-none absolute inset-0 z-[900] animate-pulse bg-gradient-to-br from-background via-muted/40 to-background">
+          <div className="absolute inset-0 flex items-center justify-center">
+            <div className="flex items-center gap-2 rounded-full bg-card/80 px-4 py-2 shadow-card backdrop-blur-md">
+              <Loader2 className="h-4 w-4 animate-spin text-primary" />
+              <span className="text-xs font-medium text-foreground">Cargando mapa…</span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Estado de error de la ruta (OSRM o backend) */}
+      {routeError && (
+        <div className="absolute bottom-24 left-4 right-4 z-[1001] mx-auto max-w-md animate-slide-up rounded-xl border border-destructive/40 bg-card/95 p-3 shadow-card backdrop-blur-lg">
+          <div className="flex items-start gap-2">
+            <X className="mt-0.5 h-4 w-4 text-destructive" />
+            <div className="flex-1">
+              <p className="text-xs font-semibold text-foreground">No se pudo generar la ruta</p>
+              <p className="text-[11px] text-muted-foreground">{routeError}</p>
+            </div>
+            <div className="flex gap-1">
+              {lastRouteStory && (
+                <button
+                  onClick={() => generateRoute(lastRouteStory)}
+                  className="rounded-full bg-gradient-gold px-3 py-1 text-[11px] font-semibold text-primary-foreground"
+                >
+                  Reintentar
+                </button>
+              )}
+              <button
+                onClick={() => setRouteError(null)}
+                className="rounded-full bg-secondary px-3 py-1 text-[11px] font-medium text-foreground"
+              >
+                Cerrar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Aviso de fallback OSRM (trazado directo) */}
+      {bookRoute && osrmFallback && !routeError && (
+        <div className="absolute bottom-24 left-4 right-4 z-[1000] mx-auto max-w-sm rounded-full border border-border bg-card/90 px-3 py-1.5 text-center text-[11px] text-muted-foreground shadow-card backdrop-blur-md">
+          Mostrando trazado directo (calles no disponibles).
+        </div>
+      )}
+
 
       {/* Panel lateral con la lista de paradas */}
       {bookRoute && (
