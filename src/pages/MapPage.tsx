@@ -314,6 +314,7 @@ const MapPage = () => {
           updateWhenZooming={false}
           keepBuffer={2}
           crossOrigin={true}
+          eventHandlers={{ load: () => setMapReady(true) }}
           url={
             lightMode
               ? "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
