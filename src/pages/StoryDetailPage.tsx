@@ -1,6 +1,6 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
-import { ArrowLeft, MapPin, BookOpen, MessageCircle, Volume2, Sparkles, Check, Loader2 } from "lucide-react";
+import { ArrowLeft, MapPin, BookOpen, MessageCircle, Volume2, Sparkles, Check, Loader2, Route as RouteIcon } from "lucide-react";
 import { getStoryById } from "@/data/stories";
 import { useProgress } from "@/contexts/ProgressContext";
 import { useState, useEffect } from "react";
@@ -137,6 +137,14 @@ const StoryDetailPage = () => {
             <Volume2 className="h-5 w-5 text-muted-foreground" />
           </button>
         </div>
+
+        <button
+          onClick={() => navigate("/map", { state: { autoRouteStoryId: story.id } })}
+          className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-primary/40 bg-card py-3 text-sm font-semibold text-primary transition-colors hover:bg-primary/5"
+        >
+          <RouteIcon className="h-4 w-4" />
+          Explorar ruta literaria en el mapa
+        </button>
 
         {/* Summary */}
         <section className="mt-6">

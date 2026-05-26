@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from "react-leaflet";
 import L from "leaflet";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { stories } from "@/data/stories";
 import { useProgress } from "@/contexts/ProgressContext";
 import { MapPin, BookOpen, X, Sun, Moon, Route as RouteIcon, Loader2 } from "lucide-react";
@@ -60,6 +60,7 @@ const FlyToStory = ({ lat, lng }: { lat: number; lng: number }) => {
 
 const MapPage = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { isVisited } = useProgress();
   const [selected, setSelected] = useState<Story | null>(null);
   const [flyTo, setFlyTo] = useState<{ lat: number; lng: number } | null>(null);
@@ -154,6 +155,18 @@ const MapPage = () => {
   };
 
   const clearRoute = () => setBookRoute(null);
+
+  const autoRouteStoryId = (location.state as { autoRouteStoryId?: string } | null)?.autoRouteStoryId;
+  useEffect(() => {
+    if (!autoRouteStoryId) return;
+    const story = stories.find((s) => s.id === autoRouteStoryId);
+    if (!story) return;
+    setSelected(story);
+    setFlyTo({ lat: story.latitude, lng: story.longitude });
+    generateRoute(story);
+    navigate(location.pathname, { replace: true, state: {} });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoRouteStoryId]);
 
   const activeRouteForSelected = bookRoute && selected && bookRoute.storyId === selected.id;
   const polylinePositions: [number, number][] =
