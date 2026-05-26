@@ -98,6 +98,52 @@ const MapPage = () => {
   const [lightMode, setLightMode] = useState(false);
   const [bookRoute, setBookRoute] = useState<BookRoute | null>(null);
   const [routeLoading, setRouteLoading] = useState(false);
+  const [routeGeometry, setRouteGeometry] = useState<[number, number][] | null>(null);
+
+  // Ordena puntos con vecino-más-cercano (greedy TSP) empezando desde el libro
+  const orderPointsNearest = (pts: RoutePoint[]): RoutePoint[] => {
+    if (pts.length <= 2) return pts;
+    const remaining = [...pts];
+    const ordered: RoutePoint[] = [remaining.shift()!];
+    const dist = (a: RoutePoint, b: RoutePoint) => {
+      const dx = a.lat - b.lat;
+      const dy = a.lng - b.lng;
+      return dx * dx + dy * dy;
+    };
+    while (remaining.length) {
+      const last = ordered[ordered.length - 1];
+      let bestIdx = 0;
+      let bestD = Infinity;
+      for (let i = 0; i < remaining.length; i++) {
+        const d = dist(last, remaining[i]);
+        if (d < bestD) {
+          bestD = d;
+          bestIdx = i;
+        }
+      }
+      ordered.push(remaining.splice(bestIdx, 1)[0]);
+    }
+    return ordered;
+  };
+
+  // Trae la geometría real (calles) usando OSRM público
+  const fetchRoadGeometry = async (pts: RoutePoint[]): Promise<[number, number][] | null> => {
+    if (pts.length < 2) return null;
+    try {
+      const coords = pts.map((p) => `${p.lng},${p.lat}`).join(";");
+      const url = `https://router.project-osrm.org/route/v1/foot/${coords}?overview=full&geometries=geojson`;
+      const res = await fetch(url);
+      if (!res.ok) return null;
+      const data = await res.json();
+      const line = data?.routes?.[0]?.geometry?.coordinates as [number, number][] | undefined;
+      if (!line) return null;
+      // GeoJSON viene [lng,lat] -> convertir a [lat,lng]
+      return line.map(([lng, lat]) => [lat, lng]);
+    } catch (e) {
+      console.warn("OSRM route failed, fallback to straight line", e);
+      return null;
+    }
+  };
 
   const generateRoute = async (story: Story) => {
     setRouteLoading(true);
