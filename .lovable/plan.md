@@ -1,46 +1,55 @@
-## Portadas reales de libros vía Open Library
 
-Nota: Open Library es un servicio público y gratuito — no requiere login ni API key. Eso es bueno porque significa cero fricción y nada que romper en producción. Si más adelante quieres una fuente curada chilena con login, podemos cambiar la estrategia.
+# Mejora de UX en Home
 
-### Cómo funciona Open Library Covers
+Objetivo: home más limpio, ordenado y con jerarquía clara estilo Netflix de libros, conservando secciones (Destacadas, Rutas, Novelas, Microcuentos) y la estética dark/gold.
 
-Endpoint sin autenticación:
-- Por título+autor: `https://openlibrary.org/search.json?title={t}&author={a}&limit=1` → devuelve `cover_i`
-- Imagen: `https://covers.openlibrary.org/b/id/{cover_i}-L.jpg` (S/M/L)
+## Problemas detectados en la captura
 
-### Cambios
+1. **Destacadas**: las portadas tienen distinta proporción (algunas 3/4, otras se ven recortadas) y el badge "Novela/Microcuento" amarillo está flotando sobre el centro de la portada, ensuciando la imagen.
+2. **Texto duplicado**: "Explora la ciudad a través de sus historias" aparece dos veces en el hero.
+3. **Sin contenedor máximo**: en desktop (2352px) las filas se estiran a todo el ancho sin respiración.
+4. **Tarjetas inconsistentes**: Destacadas usa 160px, Novelas 260px con thumb 64x80, Microcuentos full‑width — falta un sistema visual unificado.
+5. **Badges**: el chip dorado encima de la portada compite con el título del libro impreso.
 
-1. **`src/lib/covers.ts`** (nuevo)
-   - `fetchCover(title, author)`: busca en Open Library, devuelve URL de portada o `null`.
-   - Cache en `localStorage` (`cover:{storyId}` → URL o `"none"`) para evitar refetch en cada visita.
+## Cambios (solo `src/pages/HomePage.tsx` + ajustes menores)
 
-2. **`src/hooks/useBookCover.ts`** (nuevo)
-   - Hook que recibe `story` y devuelve `{ coverUrl, isLoading }`.
-   - Lee del cache primero, si no llama a `fetchCover`.
-   - Fallback al `story.coverImage` actual (Unsplash) mientras carga o si Open Library no encuentra nada.
+### Hero
+- Eliminar el `<p>` duplicado bajo el `<h1>`.
+- Reducir padding vertical y dar `max-w-6xl mx-auto` al contenido.
+- Mantener CTAs y barra de progreso, pero alinear progreso a la izquierda con ancho fijo.
 
-3. **`src/components/StoryCard.tsx`** (editar)
-   - Reemplazar el `<img src={story.coverImage}>` por el resultado del hook.
-   - Mostrar skeleton sutil mientras carga.
-   - Aplica a las 3 variantes (vertical, horizontal, compact).
+### Layout global
+- Envolver todo el `<main>` en `max-w-7xl mx-auto` con padding lateral consistente (`px-5 md:px-8`).
+- Espaciado vertical uniforme entre secciones (`mt-10`).
+- Encabezado de sección unificado: título + "Ver todas" alineados, tipografía consistente.
 
-4. **`src/pages/StoryDetailPage.tsx`** (editar)
-   - Misma sustitución en la imagen hero.
+### Destacadas (carrusel principal — el "Netflix")
+- Tarjetas todas con misma proporción `aspect-[2/3]` (formato libro real) y ancho fijo `w-44`.
+- Quitar el badge dorado sobre la portada. Mover categoría como pequeño texto bajo el autor (`Novela · Barrio Yungay`).
+- Overlay inferior con gradiente sutil solo para legibilidad del título (sin chip de color).
+- Hover: leve scale + sombra dorada.
 
-5. **`src/components/RouteStopsPanel.tsx`** (editar si muestra portadas)
-   - Verificar y aplicar el hook si renderiza imágenes de historias.
+### Rutas Literarias
+- Tarjetas con altura fija (`h-40`), grid uniforme, emoji en círculo dorado tenue arriba a la izquierda.
+- Mantener scroll horizontal en mobile, grid de 5 columnas en desktop (`md:grid md:grid-cols-5`).
 
-### Por qué no necesitas login
+### Novelas (fila horizontal compacta)
+- Tarjetas de 280px con portada `aspect-[2/3] w-20` (proporción consistente con Destacadas).
+- Layout: portada | autor + título + barrio, sin badges.
 
-Tu intuición de "login para presentación profesional" tiene sentido para catálogos comerciales (Cámara Chilena del Libro, BuscaLibre), pero Open Library cubre los 22 títulos del corpus (Donoso, Bombal, Lillo, Neruda, Bolaño, Allende, Blest Gana, etc.) sin autenticación y con derechos de uso permisivos para mostrar portadas en contexto editorial/educativo.
+### Microcuentos
+- Mantener lista vertical pero limitar a `max-w-3xl` y centrar.
+- Thumb `aspect-[2/3] w-12`, divisores sutiles entre items en vez de cards individuales.
 
-### Riesgos y mitigación
+## Detalles técnicos
 
-- **Algunas portadas pueden no existir** en Open Library → fallback automático a la imagen actual de Unsplash.
-- **Latencia inicial** en la primera carga → cache en localStorage tras la primera búsqueda; el resto de visitas son instantáneas.
-- **CORS** → Open Library permite CORS público, no necesita edge function proxy.
+- Solo se edita `src/pages/HomePage.tsx`. No se tocan datos, rutas, ni `BookCover`.
+- Se usan tokens existentes (`bg-card`, `text-primary`, `bg-gradient-gold`, `shadow-card`). Sin colores hardcoded.
+- Responsive: scroll horizontal en mobile (`flex overflow-x-auto`), grid en `md:` para Rutas; el resto mantiene scroll horizontal estilo Netflix también en desktop.
+- Sin cambios en lógica de negocio ni en otros archivos.
 
-### Fuera de alcance
+## Fuera de alcance
 
-- No se tocan rutas, ProgressContext, ni lógica de mapa.
-- No se modifican los datos de `stories.ts` (los URLs de Unsplash se mantienen como fallback).
+- No se cambian otras páginas (Map, Stories, Routes, etc.).
+- No se modifica `BookCover` ni el sistema de portadas.
+- No se rediseñan el `BottomNav` ni el sistema de colores.
