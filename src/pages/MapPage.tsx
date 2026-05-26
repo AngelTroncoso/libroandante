@@ -276,9 +276,14 @@ const MapPage = () => {
         zoom={13}
         className="h-full w-full"
         zoomControl={false}
+        preferCanvas={true}
       >
         <TileLayer
           attribution='&copy; <a href="https://carto.com">CARTO</a>'
+          subdomains={["a", "b", "c", "d"]}
+          maxZoom={19}
+          updateWhenIdle={false}
+          keepBuffer={4}
           url={
             lightMode
               ? "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
