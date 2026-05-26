@@ -4,6 +4,7 @@ import { MapPin, BookOpen, ChevronRight, Sparkles, Clock } from "lucide-react";
 import { stories } from "@/data/stories";
 import { routes } from "@/data/routes";
 import { useProgress } from "@/contexts/ProgressContext";
+import BookCover from "@/components/BookCover";
 
 const HomePage = () => {
   const navigate = useNavigate();

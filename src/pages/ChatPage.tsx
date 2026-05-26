@@ -4,6 +4,7 @@ import { getStoryById } from "@/data/stories";
 import { useState, useRef, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
+import BookCover from "@/components/BookCover";
 
 interface ChatMessage {
   role: "user" | "assistant";
