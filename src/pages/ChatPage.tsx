@@ -345,6 +345,15 @@ const ChatPage = () => {
 
       {/* Input */}
       <div className="border-t border-border bg-card p-3 pb-[env(safe-area-inset-bottom)]">
+        {isListening && (
+          <div className="mb-2 flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1.5 text-xs text-primary">
+            <span className="relative flex h-2 w-2">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
+            </span>
+            <span className="truncate">{interimText || "Escuchando..."}</span>
+          </div>
+        )}
         <div className="flex items-center gap-2">
           <label htmlFor="chat-input" className="sr-only">Mensaje para {story.characterName}</label>
           <input
@@ -353,14 +362,29 @@ const ChatPage = () => {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleSend()}
-            placeholder={`Pregunta a ${story.characterName}...`}
+            placeholder={isListening ? "Habla ahora..." : `Pregunta a ${story.characterName}...`}
             aria-label={`Mensaje para ${story.characterName}`}
-            disabled={isLoading}
+            disabled={isLoading || isListening}
             className="flex-1 rounded-full border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50"
           />
+          {speechSupported && (
+            <button
+              onClick={toggleMic}
+              disabled={isLoading}
+              aria-label={isListening ? "Detener micrófono" : "Hablar por micrófono"}
+              aria-pressed={isListening}
+              className={`rounded-full p-2.5 transition-colors disabled:opacity-40 ${
+                isListening
+                  ? "bg-destructive text-destructive-foreground animate-pulse"
+                  : "bg-secondary text-foreground hover:bg-secondary/80"
+              }`}
+            >
+              {isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+            </button>
+          )}
           <button
             onClick={() => handleSend()}
-            disabled={!input.trim() || isLoading}
+            disabled={!input.trim() || isLoading || isListening}
             aria-label="Enviar mensaje"
             className="rounded-full bg-gradient-gold p-2.5 text-primary-foreground shadow-glow disabled:opacity-40"
           >
