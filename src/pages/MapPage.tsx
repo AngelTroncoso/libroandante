@@ -60,6 +60,7 @@ const FlyToStory = ({ lat, lng }: { lat: number; lng: number }) => {
 
 const MapPage = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { isVisited } = useProgress();
   const [selected, setSelected] = useState<Story | null>(null);
   const [flyTo, setFlyTo] = useState<{ lat: number; lng: number } | null>(null);
