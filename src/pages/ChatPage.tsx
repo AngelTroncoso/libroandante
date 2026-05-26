@@ -275,10 +275,22 @@ const ChatPage = () => {
           <ArrowLeft className="h-5 w-5 text-foreground" />
         </button>
         <BookCover story={story} alt="" className="h-9 w-9 rounded-full object-cover" />
-        <div>
-          <h1 className="text-sm font-bold text-foreground">{story.characterName}</h1>
-          <p className="text-[10px] text-muted-foreground">{story.title}</p>
+        <div className="flex-1 min-w-0">
+          <h1 className="text-sm font-bold text-foreground truncate">{story.characterName}</h1>
+          <p className="text-[10px] text-muted-foreground truncate">{story.title}</p>
         </div>
+        {ttsSupported && (
+          <button
+            onClick={toggleVoice}
+            aria-label={voiceEnabled ? "Silenciar voz del personaje" : "Activar voz del personaje"}
+            aria-pressed={voiceEnabled}
+            className={`rounded-full p-2 transition-colors ${
+              voiceEnabled ? "bg-primary/20 text-primary" : "text-muted-foreground hover:bg-secondary"
+            }`}
+          >
+            {voiceEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+          </button>
+        )}
       </div>
 
       {/* Messages */}
