@@ -32,7 +32,14 @@ const ChatPage = () => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const [voiceEnabled, setVoiceEnabled] = useState(false);
+  const [interimText, setInterimText] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
+  const recognitionRef = useRef<any>(null);
+  const lastSpokenRef = useRef<string>("");
+  const speechSupported = !!getSpeechRecognition();
+  const ttsSupported = typeof window !== "undefined" && "speechSynthesis" in window;
 
   useEffect(() => {
     if (story) {
@@ -48,6 +55,14 @@ const ChatPage = () => {
   useEffect(() => {
     scrollRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
+
+  useEffect(() => {
+    if (ttsSupported) window.speechSynthesis.getVoices();
+    return () => {
+      try { recognitionRef.current?.abort?.(); } catch {}
+      if (ttsSupported) window.speechSynthesis.cancel();
+    };
+  }, []);
 
   if (!story) return null;
 
