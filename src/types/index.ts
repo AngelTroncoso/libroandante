@@ -11,6 +11,7 @@ export interface Story {
   audioUrl?: string;
   coverImage: string;
   characterName?: string;
+  characterGender?: "female" | "male" | "neutral";
   timePeriod?: string;
 }
 
