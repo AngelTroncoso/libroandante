@@ -67,6 +67,29 @@ const HomePage = () => {
       </section>
 
       <div className="mx-auto max-w-7xl">
+        {/* Rutas Literarias */}
+        <section className="mt-10">
+          <div className="flex items-center justify-between px-5 md:px-8">
+            <h2 className="text-lg font-bold text-foreground md:text-xl">Rutas Literarias</h2>
+            <button
+              onClick={() => navigate("/routes")}
+              className="flex items-center text-xs font-medium text-primary hover:underline"
+            >
+              Ver todas <ChevronRight className="h-3 w-3" />
+            </button>
+          </div>
+          <div className="scrollbar-hide mt-4 flex gap-3 overflow-x-auto px-5 pb-2 md:hidden">
+            {routes.map((route) => (
+              <RouteCard key={route.id} route={route} onClick={() => navigate("/routes")} />
+            ))}
+          </div>
+          <div className="mt-4 hidden gap-3 px-8 md:grid md:grid-cols-5">
+            {routes.map((route) => (
+              <RouteCard key={route.id} route={route} onClick={() => navigate("/routes")} />
+            ))}
+          </div>
+        </section>
+
         {/* Destacadas */}
         <section className="mt-10">
           <div className="flex items-center justify-between px-5 md:px-8">
@@ -99,29 +122,6 @@ const HomePage = () => {
                   </p>
                 </div>
               </button>
-            ))}
-          </div>
-        </section>
-
-        {/* Rutas Literarias */}
-        <section className="mt-10">
-          <div className="flex items-center justify-between px-5 md:px-8">
-            <h2 className="text-lg font-bold text-foreground md:text-xl">Rutas Literarias</h2>
-            <button
-              onClick={() => navigate("/routes")}
-              className="flex items-center text-xs font-medium text-primary hover:underline"
-            >
-              Ver todas <ChevronRight className="h-3 w-3" />
-            </button>
-          </div>
-          <div className="scrollbar-hide mt-4 flex gap-3 overflow-x-auto px-5 pb-2 md:hidden">
-            {routes.map((route) => (
-              <RouteCard key={route.id} route={route} onClick={() => navigate("/routes")} />
-            ))}
-          </div>
-          <div className="mt-4 hidden gap-3 px-8 md:grid md:grid-cols-5">
-            {routes.map((route) => (
-              <RouteCard key={route.id} route={route} onClick={() => navigate("/routes")} />
             ))}
           </div>
         </section>
