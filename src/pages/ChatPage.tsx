@@ -1,5 +1,5 @@
 import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, Send } from "lucide-react";
+import { ArrowLeft, Send, Mic, MicOff, Volume2, VolumeX } from "lucide-react";
 import { getStoryById } from "@/data/stories";
 import { useState, useRef, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -10,6 +10,13 @@ interface ChatMessage {
   role: "user" | "assistant";
   content: string;
 }
+
+// Web Speech API types (not in standard TS lib)
+type SRConstructor = new () => any;
+const getSpeechRecognition = (): SRConstructor | null => {
+  if (typeof window === "undefined") return null;
+  return (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition || null;
+};
 
 const suggestedQuestions = [
   "¿Cómo es tu vida aquí?",
