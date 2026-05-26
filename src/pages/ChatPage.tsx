@@ -322,18 +322,16 @@ const ChatPage = () => {
           <h1 className="text-sm font-bold text-foreground truncate">{story.characterName}</h1>
           <p className="text-[10px] text-muted-foreground truncate">{story.title}</p>
         </div>
-        {ttsSupported && (
-          <button
-            onClick={toggleVoice}
-            aria-label={voiceEnabled ? "Silenciar voz del personaje" : "Activar voz del personaje"}
-            aria-pressed={voiceEnabled}
-            className={`rounded-full p-2 transition-colors ${
-              voiceEnabled ? "bg-primary/20 text-primary" : "text-muted-foreground hover:bg-secondary"
-            }`}
-          >
-            {voiceEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
-          </button>
-        )}
+        <button
+          onClick={toggleVoice}
+          aria-label={voiceEnabled ? "Silenciar voz del personaje" : "Activar voz del personaje"}
+          aria-pressed={voiceEnabled}
+          className={`rounded-full p-2 transition-colors ${
+            voiceEnabled ? "bg-primary/20 text-primary" : "text-muted-foreground hover:bg-secondary"
+          }`}
+        >
+          {voiceEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+        </button>
       </div>
 
       {/* Messages */}
