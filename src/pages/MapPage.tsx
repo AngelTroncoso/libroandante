@@ -99,6 +99,10 @@ const MapPage = () => {
   const [bookRoute, setBookRoute] = useState<BookRoute | null>(null);
   const [routeLoading, setRouteLoading] = useState(false);
   const [routeGeometry, setRouteGeometry] = useState<[number, number][] | null>(null);
+  const [mapReady, setMapReady] = useState(false);
+  const [routeError, setRouteError] = useState<string | null>(null);
+  const [osrmFallback, setOsrmFallback] = useState(false);
+  const [lastRouteStory, setLastRouteStory] = useState<Story | null>(null);
 
   // Ordena puntos con vecino-más-cercano (greedy TSP) empezando desde el libro
   const orderPointsNearest = (pts: RoutePoint[]): RoutePoint[] => {
