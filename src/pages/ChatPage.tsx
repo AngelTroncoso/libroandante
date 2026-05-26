@@ -135,12 +135,8 @@ const ChatPage = () => {
 
 
   const toggleVoice = () => {
-    if (!ttsSupported) {
-      toast({ title: "Voz no disponible", description: "Tu navegador no soporta síntesis de voz.", variant: "destructive" });
-      return;
-    }
     if (voiceEnabled) {
-      window.speechSynthesis.cancel();
+      stopSpeaking();
       setVoiceEnabled(false);
     } else {
       setVoiceEnabled(true);
