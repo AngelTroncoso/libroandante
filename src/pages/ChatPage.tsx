@@ -66,10 +66,10 @@ const ChatPage = () => {
 
   if (!story) return null;
 
-  const speak = (text: string) => {
-    if (!ttsSupported || !voiceEnabled || !text) return;
-    if (lastSpokenRef.current === text) return;
-    lastSpokenRef.current = text;
+  const audioElRef = useRef<HTMLAudioElement | null>(null);
+
+  const speakBrowser = (text: string) => {
+    if (!ttsSupported) return;
     try {
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(text);
@@ -83,9 +83,56 @@ const ChatPage = () => {
       if (esVoice) utter.voice = esVoice;
       window.speechSynthesis.speak(utter);
     } catch (e) {
-      console.warn("TTS error:", e);
+      console.warn("Browser TTS error:", e);
     }
   };
+
+  const stopSpeaking = () => {
+    if (audioElRef.current) {
+      try {
+        audioElRef.current.pause();
+        audioElRef.current.src = "";
+      } catch {}
+      audioElRef.current = null;
+    }
+    if (ttsSupported) {
+      try { window.speechSynthesis.cancel(); } catch {}
+    }
+  };
+
+  const speak = async (text: string) => {
+    if (!voiceEnabled || !text) return;
+    if (lastSpokenRef.current === text) return;
+    lastSpokenRef.current = text;
+    stopSpeaking();
+
+    // Try ElevenLabs first via edge function
+    try {
+      const resp = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/tts-character`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+          },
+          body: JSON.stringify({ text }),
+        }
+      );
+      if (!resp.ok) throw new Error(`TTS HTTP ${resp.status}`);
+      const blob = await resp.blob();
+      const url = URL.createObjectURL(blob);
+      const audio = new Audio(url);
+      audioElRef.current = audio;
+      audio.onended = () => URL.revokeObjectURL(url);
+      audio.onerror = () => URL.revokeObjectURL(url);
+      await audio.play();
+    } catch (e) {
+      console.warn("ElevenLabs TTS failed, fallback to browser:", e);
+      speakBrowser(text);
+    }
+  };
+
 
   const toggleVoice = () => {
     if (!ttsSupported) {
