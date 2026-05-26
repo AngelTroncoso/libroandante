@@ -126,24 +126,31 @@ const MapPage = () => {
     return ordered;
   };
 
-  // Trae la geometría real (calles) usando OSRM público
+  // Trae la geometría real (calles) usando OSRM público (con caché en sessionStorage)
   const fetchRoadGeometry = async (pts: RoutePoint[]): Promise<[number, number][] | null> => {
     if (pts.length < 2) return null;
+    const coords = pts.map((p) => `${p.lng.toFixed(5)},${p.lat.toFixed(5)}`).join(";");
+    const cacheKey = `osrm:${coords}`;
     try {
-      const coords = pts.map((p) => `${p.lng},${p.lat}`).join(";");
-      const url = `https://router.project-osrm.org/route/v1/foot/${coords}?overview=full&geometries=geojson`;
+      const cached = sessionStorage.getItem(cacheKey);
+      if (cached) return JSON.parse(cached) as [number, number][];
+    } catch {}
+    try {
+      const url = `https://router.project-osrm.org/route/v1/foot/${coords}?overview=simplified&geometries=geojson`;
       const res = await fetch(url);
       if (!res.ok) return null;
       const data = await res.json();
       const line = data?.routes?.[0]?.geometry?.coordinates as [number, number][] | undefined;
       if (!line) return null;
-      // GeoJSON viene [lng,lat] -> convertir a [lat,lng]
-      return line.map(([lng, lat]) => [lat, lng]);
+      const latlng = line.map(([lng, lat]) => [lat, lng] as [number, number]);
+      try { sessionStorage.setItem(cacheKey, JSON.stringify(latlng)); } catch {}
+      return latlng;
     } catch (e) {
       console.warn("OSRM route failed, fallback to straight line", e);
       return null;
     }
   };
+
 
   const generateRoute = async (story: Story) => {
     setRouteLoading(true);
@@ -268,6 +275,12 @@ const MapPage = () => {
         <title>Mapa Literario de Santiago — Santiago Literario</title>
         <meta name="description" content="Mapa interactivo de Santiago de Chile con historias literarias geolocalizadas y generador de rutas literarias con metro y cafés." />
         <link rel="canonical" href="https://libroandante.lovable.app/map" />
+        {/* Preconectar a los CDNs de tiles para acelerar la carga inicial */}
+        <link rel="preconnect" href="https://a.basemaps.cartocdn.com" crossOrigin="anonymous" />
+        <link rel="preconnect" href="https://b.basemaps.cartocdn.com" crossOrigin="anonymous" />
+        <link rel="preconnect" href="https://c.basemaps.cartocdn.com" crossOrigin="anonymous" />
+        <link rel="preconnect" href="https://d.basemaps.cartocdn.com" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://router.project-osrm.org" />
         <meta property="og:title" content="Mapa Literario de Santiago — Santiago Literario" />
         <meta property="og:description" content="Mapa interactivo de Santiago con historias literarias geolocalizadas y rutas." />
         <meta property="og:url" content="https://libroandante.lovable.app/map" />
@@ -278,19 +291,24 @@ const MapPage = () => {
         className="h-full w-full"
         zoomControl={false}
         preferCanvas={true}
+        fadeAnimation={false}
+        markerZoomAnimation={false}
       >
         <TileLayer
           attribution='&copy; <a href="https://carto.com">CARTO</a>'
           subdomains={["a", "b", "c", "d"]}
           maxZoom={19}
-          updateWhenIdle={false}
-          keepBuffer={4}
+          updateWhenIdle={true}
+          updateWhenZooming={false}
+          keepBuffer={2}
+          crossOrigin={true}
           url={
             lightMode
               ? "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
               : "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
           }
         />
+
         <MapResizer deps={[!!bookRoute, !!selected, lightMode]} />
         {bookRoute && bookRoute.points.length > 1 ? (
           <FitRouteBounds points={bookRoute.points} />
