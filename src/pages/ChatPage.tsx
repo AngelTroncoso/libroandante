@@ -66,10 +66,10 @@ const ChatPage = () => {
 
   if (!story) return null;
 
-  const speak = (text: string) => {
-    if (!ttsSupported || !voiceEnabled || !text) return;
-    if (lastSpokenRef.current === text) return;
-    lastSpokenRef.current = text;
+  const audioElRef = useRef<HTMLAudioElement | null>(null);
+
+  const speakBrowser = (text: string) => {
+    if (!ttsSupported) return;
     try {
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(text);
@@ -83,17 +83,60 @@ const ChatPage = () => {
       if (esVoice) utter.voice = esVoice;
       window.speechSynthesis.speak(utter);
     } catch (e) {
-      console.warn("TTS error:", e);
+      console.warn("Browser TTS error:", e);
     }
   };
 
-  const toggleVoice = () => {
-    if (!ttsSupported) {
-      toast({ title: "Voz no disponible", description: "Tu navegador no soporta síntesis de voz.", variant: "destructive" });
-      return;
+  const stopSpeaking = () => {
+    if (audioElRef.current) {
+      try {
+        audioElRef.current.pause();
+        audioElRef.current.src = "";
+      } catch {}
+      audioElRef.current = null;
     }
+    if (ttsSupported) {
+      try { window.speechSynthesis.cancel(); } catch {}
+    }
+  };
+
+  const speak = async (text: string) => {
+    if (!voiceEnabled || !text) return;
+    if (lastSpokenRef.current === text) return;
+    lastSpokenRef.current = text;
+    stopSpeaking();
+
+    // Try ElevenLabs first via edge function
+    try {
+      const resp = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/tts-character`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+          },
+          body: JSON.stringify({ text }),
+        }
+      );
+      if (!resp.ok) throw new Error(`TTS HTTP ${resp.status}`);
+      const blob = await resp.blob();
+      const url = URL.createObjectURL(blob);
+      const audio = new Audio(url);
+      audioElRef.current = audio;
+      audio.onended = () => URL.revokeObjectURL(url);
+      audio.onerror = () => URL.revokeObjectURL(url);
+      await audio.play();
+    } catch (e) {
+      console.warn("ElevenLabs TTS failed, fallback to browser:", e);
+      speakBrowser(text);
+    }
+  };
+
+
+  const toggleVoice = () => {
     if (voiceEnabled) {
-      window.speechSynthesis.cancel();
+      stopSpeaking();
       setVoiceEnabled(false);
     } else {
       setVoiceEnabled(true);
@@ -279,18 +322,16 @@ const ChatPage = () => {
           <h1 className="text-sm font-bold text-foreground truncate">{story.characterName}</h1>
           <p className="text-[10px] text-muted-foreground truncate">{story.title}</p>
         </div>
-        {ttsSupported && (
-          <button
-            onClick={toggleVoice}
-            aria-label={voiceEnabled ? "Silenciar voz del personaje" : "Activar voz del personaje"}
-            aria-pressed={voiceEnabled}
-            className={`rounded-full p-2 transition-colors ${
-              voiceEnabled ? "bg-primary/20 text-primary" : "text-muted-foreground hover:bg-secondary"
-            }`}
-          >
-            {voiceEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
-          </button>
-        )}
+        <button
+          onClick={toggleVoice}
+          aria-label={voiceEnabled ? "Silenciar voz del personaje" : "Activar voz del personaje"}
+          aria-pressed={voiceEnabled}
+          className={`rounded-full p-2 transition-colors ${
+            voiceEnabled ? "bg-primary/20 text-primary" : "text-muted-foreground hover:bg-secondary"
+          }`}
+        >
+          {voiceEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+        </button>
       </div>
 
       {/* Messages */}
