@@ -1,6 +1,6 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
-import { ArrowLeft, MapPin, BookOpen, MessageCircle, Volume2, Sparkles, Check, Loader2 } from "lucide-react";
+import { ArrowLeft, MapPin, BookOpen, MessageCircle, Volume2, Sparkles, Check, Loader2, Route as RouteIcon } from "lucide-react";
 import { getStoryById } from "@/data/stories";
 import { useProgress } from "@/contexts/ProgressContext";
 import { useState, useEffect } from "react";
