@@ -1,5 +1,5 @@
 import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, Send } from "lucide-react";
+import { ArrowLeft, Send, Mic, MicOff, Volume2, VolumeX } from "lucide-react";
 import { getStoryById } from "@/data/stories";
 import { useState, useRef, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -10,6 +10,13 @@ interface ChatMessage {
   role: "user" | "assistant";
   content: string;
 }
+
+// Web Speech API types (not in standard TS lib)
+type SRConstructor = new () => any;
+const getSpeechRecognition = (): SRConstructor | null => {
+  if (typeof window === "undefined") return null;
+  return (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition || null;
+};
 
 const suggestedQuestions = [
   "¿Cómo es tu vida aquí?",
@@ -25,7 +32,14 @@ const ChatPage = () => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const [voiceEnabled, setVoiceEnabled] = useState(false);
+  const [interimText, setInterimText] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
+  const recognitionRef = useRef<any>(null);
+  const lastSpokenRef = useRef<string>("");
+  const speechSupported = !!getSpeechRecognition();
+  const ttsSupported = typeof window !== "undefined" && "speechSynthesis" in window;
 
   useEffect(() => {
     if (story) {
@@ -42,7 +56,106 @@ const ChatPage = () => {
     scrollRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
+  useEffect(() => {
+    if (ttsSupported) window.speechSynthesis.getVoices();
+    return () => {
+      try { recognitionRef.current?.abort?.(); } catch {}
+      if (ttsSupported) window.speechSynthesis.cancel();
+    };
+  }, []);
+
   if (!story) return null;
+
+  const speak = (text: string) => {
+    if (!ttsSupported || !voiceEnabled || !text) return;
+    if (lastSpokenRef.current === text) return;
+    lastSpokenRef.current = text;
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "es-CL";
+      utter.rate = 0.95;
+      const voices = window.speechSynthesis.getVoices();
+      const esVoice =
+        voices.find((v) => v.lang?.toLowerCase().startsWith("es-cl")) ||
+        voices.find((v) => v.lang?.toLowerCase().startsWith("es-")) ||
+        voices.find((v) => v.lang?.toLowerCase().startsWith("es"));
+      if (esVoice) utter.voice = esVoice;
+      window.speechSynthesis.speak(utter);
+    } catch (e) {
+      console.warn("TTS error:", e);
+    }
+  };
+
+  const toggleVoice = () => {
+    if (!ttsSupported) {
+      toast({ title: "Voz no disponible", description: "Tu navegador no soporta síntesis de voz.", variant: "destructive" });
+      return;
+    }
+    if (voiceEnabled) {
+      window.speechSynthesis.cancel();
+      setVoiceEnabled(false);
+    } else {
+      setVoiceEnabled(true);
+    }
+  };
+
+  const toggleMic = () => {
+    if (!speechSupported) {
+      toast({
+        title: "Micrófono no disponible",
+        description: "Tu navegador no soporta reconocimiento de voz. Prueba Chrome o Safari móvil.",
+        variant: "destructive",
+      });
+      return;
+    }
+    if (isListening) {
+      try { recognitionRef.current?.stop(); } catch {}
+      return;
+    }
+    const SR = getSpeechRecognition()!;
+    const rec = new SR();
+    rec.lang = "es-CL";
+    rec.interimResults = true;
+    rec.continuous = false;
+    rec.maxAlternatives = 1;
+
+    let finalText = "";
+    rec.onresult = (e: any) => {
+      let interim = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const transcript = e.results[i][0].transcript;
+        if (e.results[i].isFinal) finalText += transcript;
+        else interim += transcript;
+      }
+      setInterimText(interim);
+    };
+    rec.onerror = (e: any) => {
+      console.warn("SpeechRecognition error:", e.error);
+      if (e.error === "not-allowed") {
+        toast({ title: "Permiso denegado", description: "Habilita el micrófono en tu navegador.", variant: "destructive" });
+      }
+      setIsListening(false);
+      setInterimText("");
+    };
+    rec.onend = () => {
+      setIsListening(false);
+      setInterimText("");
+      const toSend = finalText.trim();
+      if (toSend) handleSend(toSend);
+    };
+    recognitionRef.current = rec;
+    setIsListening(true);
+    try {
+      // Ensure TTS isn't speaking over the mic
+      if (ttsSupported) window.speechSynthesis.cancel();
+      rec.start();
+    } catch (err) {
+      console.warn("rec.start failed", err);
+      setIsListening(false);
+    }
+  };
+
 
   const handleSend = async (text?: string) => {
     const msg = text || input.trim();
@@ -135,6 +248,8 @@ const ChatPage = () => {
           ...prev,
           { role: "assistant", content: "No pude responder en este momento. Intenta de nuevo." },
         ]);
+      } else {
+        speak(assistantContent);
       }
     } catch (e: any) {
       console.error("Chat error:", e);
@@ -160,10 +275,22 @@ const ChatPage = () => {
           <ArrowLeft className="h-5 w-5 text-foreground" />
         </button>
         <BookCover story={story} alt="" className="h-9 w-9 rounded-full object-cover" />
-        <div>
-          <h1 className="text-sm font-bold text-foreground">{story.characterName}</h1>
-          <p className="text-[10px] text-muted-foreground">{story.title}</p>
+        <div className="flex-1 min-w-0">
+          <h1 className="text-sm font-bold text-foreground truncate">{story.characterName}</h1>
+          <p className="text-[10px] text-muted-foreground truncate">{story.title}</p>
         </div>
+        {ttsSupported && (
+          <button
+            onClick={toggleVoice}
+            aria-label={voiceEnabled ? "Silenciar voz del personaje" : "Activar voz del personaje"}
+            aria-pressed={voiceEnabled}
+            className={`rounded-full p-2 transition-colors ${
+              voiceEnabled ? "bg-primary/20 text-primary" : "text-muted-foreground hover:bg-secondary"
+            }`}
+          >
+            {voiceEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+          </button>
+        )}
       </div>
 
       {/* Messages */}
@@ -218,6 +345,15 @@ const ChatPage = () => {
 
       {/* Input */}
       <div className="border-t border-border bg-card p-3 pb-[env(safe-area-inset-bottom)]">
+        {isListening && (
+          <div className="mb-2 flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1.5 text-xs text-primary">
+            <span className="relative flex h-2 w-2">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
+            </span>
+            <span className="truncate">{interimText || "Escuchando..."}</span>
+          </div>
+        )}
         <div className="flex items-center gap-2">
           <label htmlFor="chat-input" className="sr-only">Mensaje para {story.characterName}</label>
           <input
@@ -226,14 +362,29 @@ const ChatPage = () => {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleSend()}
-            placeholder={`Pregunta a ${story.characterName}...`}
+            placeholder={isListening ? "Habla ahora..." : `Pregunta a ${story.characterName}...`}
             aria-label={`Mensaje para ${story.characterName}`}
-            disabled={isLoading}
+            disabled={isLoading || isListening}
             className="flex-1 rounded-full border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50"
           />
+          {speechSupported && (
+            <button
+              onClick={toggleMic}
+              disabled={isLoading}
+              aria-label={isListening ? "Detener micrófono" : "Hablar por micrófono"}
+              aria-pressed={isListening}
+              className={`rounded-full p-2.5 transition-colors disabled:opacity-40 ${
+                isListening
+                  ? "bg-destructive text-destructive-foreground animate-pulse"
+                  : "bg-secondary text-foreground hover:bg-secondary/80"
+              }`}
+            >
+              {isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+            </button>
+          )}
           <button
             onClick={() => handleSend()}
-            disabled={!input.trim() || isLoading}
+            disabled={!input.trim() || isLoading || isListening}
             aria-label="Enviar mensaje"
             className="rounded-full bg-gradient-gold p-2.5 text-primary-foreground shadow-glow disabled:opacity-40"
           >
