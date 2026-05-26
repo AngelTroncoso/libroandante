@@ -138,6 +138,14 @@ const StoryDetailPage = () => {
           </button>
         </div>
 
+        <button
+          onClick={() => navigate("/map", { state: { autoRouteStoryId: story.id } })}
+          className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-primary/40 bg-card py-3 text-sm font-semibold text-primary transition-colors hover:bg-primary/5"
+        >
+          <RouteIcon className="h-4 w-4" />
+          Explorar ruta literaria en el mapa
+        </button>
+
         {/* Summary */}
         <section className="mt-6">
           <h2 className="flex items-center gap-2 text-sm font-bold text-foreground">
