@@ -248,6 +248,8 @@ const ChatPage = () => {
           ...prev,
           { role: "assistant", content: "No pude responder en este momento. Intenta de nuevo." },
         ]);
+      } else {
+        speak(assistantContent);
       }
     } catch (e: any) {
       console.error("Chat error:", e);
