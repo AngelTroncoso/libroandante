@@ -156,6 +156,18 @@ const MapPage = () => {
 
   const clearRoute = () => setBookRoute(null);
 
+  const autoRouteStoryId = (location.state as { autoRouteStoryId?: string } | null)?.autoRouteStoryId;
+  useEffect(() => {
+    if (!autoRouteStoryId) return;
+    const story = stories.find((s) => s.id === autoRouteStoryId);
+    if (!story) return;
+    setSelected(story);
+    setFlyTo({ lat: story.latitude, lng: story.longitude });
+    generateRoute(story);
+    navigate(location.pathname, { replace: true, state: {} });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoRouteStoryId]);
+
   const activeRouteForSelected = bookRoute && selected && bookRoute.storyId === selected.id;
   const polylinePositions: [number, number][] =
     bookRoute?.points.map((p) => [p.lat, p.lng]) ?? [];
