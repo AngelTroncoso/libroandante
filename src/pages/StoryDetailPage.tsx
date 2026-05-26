@@ -98,9 +98,12 @@ const StoryDetailPage = () => {
         <BookCover story={story} loading="eager" className="h-full w-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent" />
         <button
-          onClick={() => navigate(-1)}
-          aria-label="Volver a la página anterior"
-          className="absolute left-4 top-4 rounded-full bg-card/80 p-2 backdrop-blur-sm"
+          onClick={() => {
+            if (window.history.length > 1) navigate(-1);
+            else navigate("/");
+          }}
+          aria-label="Volver al inicio"
+          className="absolute left-4 top-4 rounded-full bg-card/80 p-2 backdrop-blur-sm transition-transform active:scale-95 hover:bg-card"
         >
           <ArrowLeft className="h-5 w-5 text-foreground" />
         </button>
