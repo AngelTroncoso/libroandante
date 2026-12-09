@@ -1,10 +1,11 @@
 import { useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
-import { MapPin, BookOpen, ChevronRight, Sparkles, Clock } from "lucide-react";
+import { MapPin, BookOpen, ArrowUpRight, ArrowRight, Compass, Clock, MessageCircle } from "lucide-react";
 import { stories } from "@/data/stories";
 import { routes } from "@/data/routes";
 import { useProgress } from "@/contexts/ProgressContext";
 import BookCover from "@/components/BookCover";
+import { Button } from "@/components/ui/button";
 
 const HomePage = () => {
   const navigate = useNavigate();
@@ -12,6 +13,32 @@ const HomePage = () => {
   const featured = stories.slice(0, 8);
   const novels = stories.filter((s) => s.category === "novela").slice(0, 6);
   const micro = stories.filter((s) => s.category === "microcuento");
+
+  const shelf = (title: string, items: typeof stories) => (
+    <section className="library-section">
+      <div className="mb-5 flex items-center justify-between gap-3">
+        <h2 className="text-xl font-semibold">{title}</h2>
+        <Button variant="link" size="sm" onClick={() => navigate("/stories")} className="px-0 text-xs">
+          Ver todas <ArrowRight />
+        </Button>
+      </div>
+      <div className="scrollbar-hide -mx-5 flex snap-x gap-4 overflow-x-auto px-5 pb-3 md:-mx-0 md:px-0">
+        {items.map((story) => (
+          <Button key={story.id} variant="ghost" onClick={() => navigate(`/story/${story.id}`)}
+            className="group h-auto w-36 shrink-0 snap-start flex-col items-stretch justify-start gap-0 whitespace-normal p-0 text-left hover:bg-transparent sm:w-40 lg:w-44">
+            <div className="relative aspect-[2/3] w-full overflow-hidden rounded-md border border-border bg-card shadow-card transition-all duration-300 group-hover:-translate-y-1 group-hover:border-primary/50">
+              <BookCover story={story} className="h-full w-full object-cover" />
+              <span className="absolute bottom-2 right-2 flex h-8 w-8 items-center justify-center rounded-md border border-foreground/15 bg-background/85 text-foreground backdrop-blur-md" aria-hidden="true">
+                <MessageCircle className="h-4 w-4" />
+              </span>
+            </div>
+            <h3 className="mt-3 line-clamp-2 min-h-10 text-sm font-semibold leading-5">{story.title}</h3>
+            <p className="mt-1 truncate text-xs font-normal text-muted-foreground">{story.author}</p>
+          </Button>
+        ))}
+      </div>
+    </section>
+  );
 
   return (
     <main className="safe-bottom min-h-screen">
@@ -23,188 +50,48 @@ const HomePage = () => {
         <meta property="og:description" content="Descubre Santiago de Chile a través de novelas, microcuentos y rutas literarias geolocalizadas." />
         <meta property="og:url" content="https://libroandante.lovable.app/" />
       </Helmet>
-
-      {/* Hero */}
-      <section className="relative overflow-hidden bg-gradient-hero">
-        <div className="absolute -right-20 -top-20 h-60 w-60 rounded-full bg-primary/8 blur-3xl" />
-        <div className="absolute -left-10 bottom-0 h-40 w-40 rounded-full bg-accent/8 blur-3xl" />
-        <div className="relative mx-auto max-w-7xl px-5 pb-8 pt-12 md:px-8">
-          <h1 className="text-3xl font-bold leading-tight md:text-4xl">
-            <span className="text-gradient-gold">Santiago Literario</span>
-          </h1>
-          <p className="mt-2 max-w-xl text-sm text-muted-foreground md:text-base">
-            Explora la ciudad a través de sus historias.
-          </p>
-          <div className="mt-5 flex flex-wrap gap-2">
-            <button
-              onClick={() => navigate("/map")}
-              className="flex items-center gap-2 rounded-full bg-gradient-gold px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-glow transition-transform active:scale-95"
-            >
-              <MapPin className="h-4 w-4" />
-              Explorar mapa
-            </button>
-            <button
-              onClick={() => navigate("/stories")}
-              className="flex items-center gap-2 rounded-full border border-border bg-card/60 px-5 py-2.5 text-sm font-medium text-foreground backdrop-blur-sm transition-colors hover:bg-secondary"
-            >
-              <BookOpen className="h-4 w-4" />
-              Historias
-            </button>
+      <header className="border-b border-border/70">
+        <div className="mx-auto max-w-7xl px-5 py-7 md:px-8 md:py-9">
+          <div className="mb-6 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground"><Compass className="h-4 w-4 text-primary" /> Santiago, Chile</div>
+            <span className="text-xs text-muted-foreground"><span className="font-semibold text-foreground">{visitedCount}</span> / {stories.length} exploradas</span>
           </div>
-          <div className="mt-5 inline-flex max-w-sm items-center gap-3 rounded-xl bg-card/40 px-4 py-2.5 backdrop-blur-sm">
-            <Sparkles className="h-4 w-4 shrink-0 text-primary" />
-            <span className="text-xs text-muted-foreground">
-              {visitedCount} de {stories.length} exploradas
-            </span>
-            <div className="ml-auto h-1.5 w-24 overflow-hidden rounded-full bg-secondary">
-              <div
-                className="h-full rounded-full bg-gradient-gold transition-all"
-                style={{ width: `${(visitedCount / stories.length) * 100}%` }}
-              />
+          <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+            <div>
+              <h1 className="text-3xl font-semibold leading-tight md:text-4xl">Santiago <span className="text-primary">Literario</span><span className="ml-1 text-accent">.</span></h1>
+              <p className="mt-2 text-sm text-muted-foreground">Historias que se leen. Lugares que se viven.</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={() => navigate("/map")} className="shadow-glow"><MapPin /> Explorar mapa <ArrowUpRight /></Button>
+              <Button variant="outline" onClick={() => navigate("/stories")}><BookOpen /> Biblioteca</Button>
             </div>
           </div>
         </div>
-      </section>
-
-      <div className="mx-auto max-w-7xl">
-        {/* Rutas Literarias */}
-        <section className="mt-10">
-          <div className="flex items-center justify-between px-5 md:px-8">
-            <h2 className="text-lg font-bold text-foreground md:text-xl">Rutas Literarias</h2>
-            <button
-              onClick={() => navigate("/routes")}
-              className="flex items-center text-xs font-medium text-primary hover:underline"
-            >
-              Ver todas <ChevronRight className="h-3 w-3" />
-            </button>
+      </header>
+      <div className="mx-auto max-w-7xl px-5 md:px-8">
+        <section className="library-section">
+          <div className="mb-5 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3"><span className="section-index">01</span><h2 className="text-xl font-semibold">Rutas Literarias</h2></div>
+            <Button variant="link" size="sm" onClick={() => navigate("/routes")} className="px-0 text-xs">Ver todas <ArrowRight /></Button>
           </div>
-          <div className="scrollbar-hide mt-4 flex gap-3 overflow-x-auto px-5 pb-2 md:hidden">
-            {routes.map((route) => (
-              <RouteCard key={route.id} route={route} onClick={() => navigate("/routes")} />
-            ))}
-          </div>
-          <div className="mt-4 hidden gap-3 px-8 md:grid md:grid-cols-5">
-            {routes.map((route) => (
-              <RouteCard key={route.id} route={route} onClick={() => navigate("/routes")} />
+          <div className="scrollbar-hide -mx-5 flex snap-x gap-3 overflow-x-auto px-5 pb-3 md:mx-0 md:grid md:grid-cols-3 md:px-0 xl:grid-cols-5">
+            {routes.map((route, index) => (
+              <Button key={route.id} variant="ghost" onClick={() => navigate("/routes")}
+                className="route-tile group h-auto w-56 shrink-0 snap-start flex-col items-stretch justify-start gap-0 whitespace-normal rounded-lg border border-border bg-card p-4 text-left md:w-auto">
+                <div className="mb-6 flex items-center justify-between"><span className="text-2xl" aria-hidden="true">{route.emoji}</span><ArrowUpRight className="text-muted-foreground transition-colors group-hover:text-primary" /></div>
+                <div className="mb-3 flex items-center gap-1.5" aria-hidden="true"><span className="h-1.5 w-1.5 rounded-full bg-primary" /><span className="w-12 border-t border-dashed border-primary/50" /><span className="h-1.5 w-1.5 rounded-full bg-accent" /></div>
+                <h3 className="min-h-10 text-sm font-semibold leading-5">{route.title}</h3>
+                <div className="mt-3 flex items-center gap-1.5 text-xs font-normal text-muted-foreground"><Clock className="h-3 w-3" />{route.duration} · {route.distance}</div>
+                <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-xs font-normal"><span className="text-primary">{route.storyIds.length} historias</span><span className="font-mono text-muted-foreground">0{index + 1}</span></div>
+              </Button>
             ))}
           </div>
         </section>
-
-        {/* Destacadas */}
-        <section className="mt-10">
-          <div className="flex items-center justify-between px-5 md:px-8">
-            <h2 className="text-lg font-bold text-foreground md:text-xl">Destacadas</h2>
-            <button
-              onClick={() => navigate("/stories")}
-              className="flex items-center text-xs font-medium text-primary hover:underline"
-            >
-              Ver todas <ChevronRight className="h-3 w-3" />
-            </button>
-          </div>
-          <div className="scrollbar-hide mt-4 flex gap-4 overflow-x-auto px-5 pb-2 md:px-8">
-            {featured.map((story) => (
-              <button
-                key={story.id}
-                onClick={() => navigate(`/story/${story.id}`)}
-                className="group w-40 shrink-0 text-left transition-transform active:scale-[0.97] md:w-44"
-              >
-                <div className="relative aspect-[2/3] overflow-hidden rounded-xl bg-card shadow-card">
-                  <BookCover
-                    story={story}
-                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                  />
-                  <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/70 to-transparent" />
-                </div>
-                <div className="mt-2 px-0.5">
-                  <h3 className="line-clamp-1 text-sm font-semibold text-foreground">{story.title}</h3>
-                  <p className="line-clamp-1 text-xs text-muted-foreground">
-                    {story.author} · {story.category === "novela" ? "Novela" : "Microcuento"}
-                  </p>
-                </div>
-              </button>
-            ))}
-          </div>
-        </section>
-
-        {/* Novelas */}
-        <section className="mt-10">
-          <div className="px-5 md:px-8">
-            <h2 className="text-lg font-bold text-foreground md:text-xl">Novelas</h2>
-          </div>
-          <div className="scrollbar-hide mt-4 flex gap-3 overflow-x-auto px-5 pb-2 md:px-8">
-            {novels.map((story) => (
-              <button
-                key={story.id}
-                onClick={() => navigate(`/story/${story.id}`)}
-                className="flex w-[280px] shrink-0 gap-3 rounded-xl bg-card p-3 shadow-card transition-colors hover:bg-secondary"
-              >
-                <div className="aspect-[2/3] w-16 shrink-0 overflow-hidden rounded-md">
-                  <BookCover story={story} className="h-full w-full object-cover" />
-                </div>
-                <div className="flex flex-1 flex-col justify-center text-left">
-                  <span className="text-[10px] font-semibold uppercase tracking-wide text-primary">
-                    {story.author}
-                  </span>
-                  <h3 className="mt-0.5 line-clamp-1 text-sm font-bold text-foreground">{story.title}</h3>
-                  <div className="mt-1 flex items-center gap-1 text-muted-foreground">
-                    <MapPin className="h-3 w-3" />
-                    <span className="line-clamp-1 text-[11px]">{story.locationName}</span>
-                  </div>
-                </div>
-              </button>
-            ))}
-          </div>
-        </section>
-
-        {/* Microcuentos */}
-        <section className="mt-10 px-5 pb-6 md:px-8">
-          <h2 className="text-lg font-bold text-foreground md:text-xl">Microcuentos</h2>
-          <div className="mt-4 max-w-3xl divide-y divide-border/40 rounded-xl bg-card/50">
-            {micro.map((story) => (
-              <button
-                key={story.id}
-                onClick={() => navigate(`/story/${story.id}`)}
-                className="flex w-full items-center gap-3 px-3 py-3 text-left transition-colors hover:bg-secondary/60"
-              >
-                <div className="aspect-[2/3] w-10 shrink-0 overflow-hidden rounded">
-                  <BookCover story={story} className="h-full w-full object-cover" />
-                </div>
-                <div className="flex-1">
-                  <h3 className="text-sm font-semibold text-foreground">{story.title}</h3>
-                  <span className="text-xs text-muted-foreground">{story.author}</span>
-                </div>
-                <BookOpen className="h-4 w-4 shrink-0 text-muted-foreground" />
-              </button>
-            ))}
-          </div>
-        </section>
+        {shelf("Destacadas", featured)}
+        {shelf("Novelas", novels)}
+        {shelf("Microcuentos", micro)}
       </div>
     </main>
   );
 };
-
-interface RouteCardProps {
-  route: (typeof routes)[number];
-  onClick: () => void;
-}
-
-const RouteCard = ({ route, onClick }: RouteCardProps) => (
-  <button
-    onClick={onClick}
-    className="flex min-w-[200px] shrink-0 flex-col rounded-xl border border-border/40 bg-card p-4 text-left shadow-card transition-colors hover:bg-secondary md:min-w-0"
-  >
-    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-xl">
-      {route.emoji}
-    </span>
-    <h3 className="mt-3 text-sm font-semibold text-foreground">{route.title}</h3>
-    <div className="mt-1 flex items-center gap-1.5 text-muted-foreground">
-      <Clock className="h-3 w-3" />
-      <span className="text-[11px]">{route.duration} · {route.distance}</span>
-    </div>
-    <span className="mt-2 text-[11px] font-medium text-primary">
-      {route.storyIds.length} historias →
-    </span>
-  </button>
-);
-
 export default HomePage;

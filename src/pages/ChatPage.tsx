@@ -5,6 +5,8 @@ import { useState, useRef, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import BookCover from "@/components/BookCover";
+import { Button } from "@/components/ui/button";
+import { AudioWaveform } from "@/components/AudioWaveform";
 
 interface ChatMessage {
   role: "user" | "assistant";
@@ -35,6 +37,10 @@ const ChatPage = () => {
   const [isListening, setIsListening] = useState(false);
   const [voiceEnabled, setVoiceEnabled] = useState(false);
   const [interimText, setInterimText] = useState("");
+  const [activeAudio, setActiveAudio] = useState<HTMLAudioElement | null>(null);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const audioElRef = useRef<HTMLAudioElement | null>(null);
+  const audioUrlRef = useRef<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<any>(null);
   const lastSpokenRef = useRef<string>("");
@@ -60,13 +66,13 @@ const ChatPage = () => {
     if (ttsSupported) window.speechSynthesis.getVoices();
     return () => {
       try { recognitionRef.current?.abort?.(); } catch {}
+      audioElRef.current?.pause();
+      if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
       if (ttsSupported) window.speechSynthesis.cancel();
     };
   }, []);
 
   if (!story) return null;
-
-  const audioElRef = useRef<HTMLAudioElement | null>(null);
 
   const speakBrowser = (text: string) => {
     if (!ttsSupported) return;
@@ -81,6 +87,9 @@ const ChatPage = () => {
         voices.find((v) => v.lang?.toLowerCase().startsWith("es-")) ||
         voices.find((v) => v.lang?.toLowerCase().startsWith("es"));
       if (esVoice) utter.voice = esVoice;
+      utter.onstart = () => setIsSpeaking(true);
+      utter.onend = () => setIsSpeaking(false);
+      utter.onerror = () => setIsSpeaking(false);
       window.speechSynthesis.speak(utter);
     } catch (e) {
       console.warn("Browser TTS error:", e);
@@ -88,6 +97,9 @@ const ChatPage = () => {
   };
 
   const stopSpeaking = () => {
+    setActiveAudio(null);
+    setIsSpeaking(false);
+    if (audioUrlRef.current) { URL.revokeObjectURL(audioUrlRef.current); audioUrlRef.current = null; }
     if (audioElRef.current) {
       try {
         audioElRef.current.pause();
@@ -124,8 +136,11 @@ const ChatPage = () => {
       const url = URL.createObjectURL(blob);
       const audio = new Audio(url);
       audioElRef.current = audio;
-      audio.onended = () => URL.revokeObjectURL(url);
-      audio.onerror = () => URL.revokeObjectURL(url);
+      audioUrlRef.current = url;
+      setActiveAudio(audio);
+      audio.onplay = () => setIsSpeaking(true);
+      audio.onended = () => { setIsSpeaking(false); URL.revokeObjectURL(url); };
+      audio.onerror = () => { setIsSpeaking(false); URL.revokeObjectURL(url); };
       await audio.play();
     } catch (e) {
       console.warn("ElevenLabs TTS failed, fallback to browser:", e);
@@ -156,7 +171,9 @@ const ChatPage = () => {
       try { recognitionRef.current?.stop(); } catch {}
       return;
     }
-    const SR = getSpeechRecognition()!;
+    const SR = getSpeechRecognition();
+    if (!SR) return;
+    stopSpeaking();
     const rec = new SR();
     rec.lang = "es-CL";
     rec.interimResults = true;
@@ -246,7 +263,8 @@ const ChatPage = () => {
       }
 
       // Parse SSE stream from Gemini
-      const reader = response.body!.getReader();
+      if (!response.body) throw new Error("La respuesta de Google llegó vacía. Intenta de nuevo.");
+      const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let assistantContent = "";
       let buffer = "";
@@ -311,18 +329,18 @@ const ChatPage = () => {
   };
 
   return (
-    <div className="flex h-screen flex-col bg-background">
+    <main className="mx-auto flex h-[100dvh] max-w-4xl flex-col bg-background md:border-x md:border-border">
       {/* Header */}
-      <div className="flex items-center gap-3 border-b border-border bg-card/95 px-4 py-3 backdrop-blur-lg">
-        <button onClick={() => navigate(-1)} aria-label="Volver" className="rounded-full p-1">
+      <div className="flex items-center gap-3 border-b border-border bg-card/95 px-4 py-4 backdrop-blur-lg">
+        <Button variant="ghost" onClick={() => navigate(`/story/${story.id}`)} aria-label="Volver" className="rounded-full p-1">
           <ArrowLeft className="h-5 w-5 text-foreground" />
-        </button>
-        <BookCover story={story} alt="" className="h-9 w-9 rounded-full object-cover" />
+        </Button>
+        <BookCover story={story} alt="" className="h-12 w-9 rounded-md object-cover" />
         <div className="flex-1 min-w-0">
           <h1 className="text-sm font-bold text-foreground truncate">{story.characterName}</h1>
           <p className="text-[10px] text-muted-foreground truncate">{story.title}</p>
         </div>
-        <button
+        <Button variant="ghost"
           onClick={toggleVoice}
           aria-label={voiceEnabled ? "Silenciar voz del personaje" : "Activar voz del personaje"}
           aria-pressed={voiceEnabled}
@@ -331,21 +349,21 @@ const ChatPage = () => {
           }`}
         >
           {voiceEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
-        </button>
+        </Button>
       </div>
 
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3">
+      <div className="flex-1 space-y-5 overflow-y-auto px-4 py-6 md:px-8">
         {messages.map((msg, i) => (
           <div
             key={i}
             className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
           >
             <div
-              className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm ${
+              className={`max-w-[88%] rounded-lg px-4 py-3 text-sm leading-relaxed md:max-w-[75%] ${
                 msg.role === "user"
                   ? "bg-gradient-gold text-primary-foreground rounded-br-sm"
-                  : "bg-card text-foreground rounded-bl-sm"
+                  : "border border-border bg-card text-foreground rounded-bl-sm"
               }`}
             >
               {msg.content}
@@ -372,20 +390,26 @@ const ChatPage = () => {
         {messages.length <= 1 && !isLoading && (
           <div className="flex flex-wrap gap-2 pt-2">
             {suggestedQuestions.map((q) => (
-              <button
+              <Button variant="ghost"
                 key={q}
                 onClick={() => handleSend(q)}
                 className="rounded-full border border-border bg-card px-3 py-1.5 text-xs text-foreground transition-colors hover:bg-secondary"
               >
                 {q}
-              </button>
+              </Button>
             ))}
           </div>
         )}
       </div>
 
       {/* Input */}
-      <div className="border-t border-border bg-card p-3 pb-[env(safe-area-inset-bottom)]">
+      <div className="border-t border-border bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        {(isListening || isSpeaking) && (
+          <div className="mb-3 border-b border-border pb-2">
+            <div className="flex items-center gap-2 text-xs text-accent"><Volume2 className="h-3 w-3" />{isListening ? "Escuchando" : `${story.characterName} está hablando`}</div>
+            <AudioWaveform listening={isListening} audio={activeAudio} />
+          </div>
+        )}
         {isListening && (
           <div className="mb-2 flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1.5 text-xs text-primary">
             <span className="relative flex h-2 w-2">
@@ -406,10 +430,10 @@ const ChatPage = () => {
             placeholder={isListening ? "Habla ahora..." : `Pregunta a ${story.characterName}...`}
             aria-label={`Mensaje para ${story.characterName}`}
             disabled={isLoading || isListening}
-            className="flex-1 rounded-full border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50"
+            className="min-w-0 flex-1 rounded-md border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50"
           />
           {speechSupported && (
-            <button
+            <Button variant="ghost"
               onClick={toggleMic}
               disabled={isLoading}
               aria-label={isListening ? "Detener micrófono" : "Hablar por micrófono"}
@@ -421,19 +445,19 @@ const ChatPage = () => {
               }`}
             >
               {isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-            </button>
+            </Button>
           )}
-          <button
+          <Button variant="ghost"
             onClick={() => handleSend()}
             disabled={!input.trim() || isLoading || isListening}
             aria-label="Enviar mensaje"
             className="rounded-full bg-gradient-gold p-2.5 text-primary-foreground shadow-glow disabled:opacity-40"
           >
             <Send className="h-4 w-4" />
-          </button>
+          </Button>
         </div>
       </div>
-    </div>
+    </main>
   );
 };
 

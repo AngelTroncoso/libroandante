@@ -1,18 +1,18 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
-};
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { z } from "npm:zod@3";
+import { requestGoogleAI } from "../_shared/google-ai.ts";
+
+const BodySchema = z.object({ story: z.object({ title: z.string().min(1).max(300), author: z.string().max(200), location: z.string().max(300), timePeriod: z.string().max(200).optional(), characterName: z.string().max(200).optional(), baseText: z.string().min(1).max(15000) }) });
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const { story } = await req.json();
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
+    const parsed = BodySchema.safeParse(await req.json().catch(() => null));
+    if (!parsed.success) return new Response(JSON.stringify({ error: "Los datos enviados no son válidos." }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const { story } = parsed.data;
 
     const prompt = `Eres un escritor literario chileno. Expande el siguiente texto narrativo ambientado en ${story.location}, Santiago de Chile, en la época de ${story.timePeriod || "la historia"}.
 
@@ -33,33 +33,14 @@ CONTEXTO:
 
 Escribe la expansión directamente, sin títulos ni explicaciones:`;
 
-    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${LOVABLE_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: "google/gemini-2.5-flash",
+    const response = await requestGoogleAI({
         messages: [{ role: "user", content: prompt }],
         max_tokens: 500,
         temperature: 0.9,
-      }),
-    });
+    }, Deno.env.get("GOOGLE_AI_API_KEY"));
 
     if (!response.ok) {
-      const errorText = await response.text();
-      console.error("AI gateway error:", response.status, errorText);
-      if (response.status === 429) {
-        return new Response(JSON.stringify({ error: "Demasiadas solicitudes, intenta en un momento." }),
-          { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-      }
-      if (response.status === 402) {
-        return new Response(JSON.stringify({ error: "Créditos agotados." }),
-          { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-      }
-      return new Response(JSON.stringify({ error: "Error al generar expansión" }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      return new Response(await response.text(), { status: response.status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
     const data = await response.json();

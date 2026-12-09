@@ -1,25 +1,18 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
-};
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { z } from "npm:zod@3";
+import { requestGoogleAI } from "../_shared/google-ai.ts";
+
+const BodySchema = z.object({ story: z.object({ title: z.string().min(1).max(300), author: z.string().max(200), locationName: z.string().max(300), latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180), summary: z.string().max(10000), baseText: z.string().max(15000).optional() }) });
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const { story } = await req.json();
-    if (!story?.title) {
-      return new Response(JSON.stringify({ error: "story.title requerido" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY no configurada");
+    const parsed = BodySchema.safeParse(await req.json().catch(() => null));
+    if (!parsed.success) return new Response(JSON.stringify({ error: "Los datos enviados no son válidos." }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const { story } = parsed.data;
 
     const systemPrompt = `Eres un experto en literatura chilena y en la geografía de Santiago de Chile. Tu tarea es construir una ruta literaria por Santiago a partir de una obra. Tienes dos modos:
 
@@ -40,14 +33,7 @@ ${story.baseText ? `Fragmento del texto:\n${story.baseText.slice(0, 2000)}` : ""
 
 Devuelve entre 2 y 4 lugares de Santiago para construir una ruta literaria de esta obra. Usa Modo A (explícitos) si el texto menciona lugares concretos; si no, usa Modo B (temáticos) con 2-3 lugares que resuenen con la atmósfera del libro. Nunca devuelvas un array vacío salvo que sea imposible relacionar la obra con Santiago.`;
 
-    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${LOVABLE_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: "google/gemini-2.5-flash",
+    const response = await requestGoogleAI({
         messages: [
           { role: "system", content: systemPrompt },
           { role: "user", content: userPrompt },
@@ -85,28 +71,10 @@ Devuelve entre 2 y 4 lugares de Santiago para construir una ruta literaria de es
         ],
         tool_choice: { type: "function", function: { name: "return_literary_places" } },
         temperature: 0.6,
-      }),
-    });
+    }, Deno.env.get("GOOGLE_AI_API_KEY"));
 
     if (!response.ok) {
-      const errText = await response.text();
-      console.error("AI gateway error:", response.status, errText);
-      if (response.status === 429) {
-        return new Response(JSON.stringify({ error: "Demasiadas solicitudes, intenta en un momento." }), {
-          status: 429,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-      if (response.status === 402) {
-        return new Response(JSON.stringify({ error: "Créditos agotados." }), {
-          status: 402,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-      return new Response(JSON.stringify({ error: "Error al generar ruta" }), {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return new Response(await response.text(), { status: response.status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
     const data = await response.json();

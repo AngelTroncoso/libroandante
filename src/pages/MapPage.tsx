@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from "react-leaflet";
 import L from "leaflet";
+import "leaflet/dist/leaflet.css";
+import { Button } from "@/components/ui/button";
 import { useNavigate, useLocation } from "react-router-dom";
 import { stories } from "@/data/stories";
 import { useProgress } from "@/contexts/ProgressContext";
@@ -108,7 +110,9 @@ const MapPage = () => {
   const orderPointsNearest = (pts: RoutePoint[]): RoutePoint[] => {
     if (pts.length <= 2) return pts;
     const remaining = [...pts];
-    const ordered: RoutePoint[] = [remaining.shift()!];
+    const first = remaining.shift();
+    if (!first) return [];
+    const ordered: RoutePoint[] = [first];
     const dist = (a: RoutePoint, b: RoutePoint) => {
       const dx = a.lat - b.lat;
       const dy = a.lng - b.lng;
@@ -158,6 +162,7 @@ const MapPage = () => {
 
   const generateRoute = async (story: Story) => {
     setRouteLoading(true);
+    setFlyTo(null);
     setRouteError(null);
     setOsrmFallback(false);
     setLastRouteStory(story);
@@ -302,7 +307,7 @@ const MapPage = () => {
         zoom={13}
         className="h-full w-full"
         zoomControl={false}
-        preferCanvas={true}
+        preferCanvas={false}
         fadeAnimation={false}
         markerZoomAnimation={false}
       >
@@ -323,11 +328,8 @@ const MapPage = () => {
         />
 
         <MapResizer deps={[!!bookRoute, !!selected, lightMode]} />
-        {bookRoute && bookRoute.points.length > 1 ? (
-          <FitRouteBounds points={bookRoute.points} />
-        ) : (
-          flyTo && <FlyToStory lat={flyTo.lat} lng={flyTo.lng} />
-        )}
+        {bookRoute && bookRoute.points.length > 1 && <FitRouteBounds points={bookRoute.points} />}
+        {flyTo && <FlyToStory lat={flyTo.lat} lng={flyTo.lng} />}
 
         {stories.map((story) => (
           <Marker
@@ -349,7 +351,7 @@ const MapPage = () => {
             <Polyline
               positions={routeGeometry}
               pathOptions={{
-                color: "hsl(38, 92%, 50%)",
+                className: "literary-route",
                 weight: 5,
                 opacity: 0.9,
                 lineJoin: "round",
@@ -360,7 +362,7 @@ const MapPage = () => {
             <Polyline
               positions={polylinePositions}
               pathOptions={{
-                color: "hsl(38, 92%, 50%)",
+                className: "literary-route",
                 weight: 3,
                 dashArray: "8 8",
                 opacity: 0.7,
@@ -416,19 +418,19 @@ const MapPage = () => {
             </div>
             <div className="flex gap-1">
               {lastRouteStory && (
-                <button
+                <Button variant="ghost"
                   onClick={() => generateRoute(lastRouteStory)}
                   className="rounded-full bg-gradient-gold px-3 py-1 text-[11px] font-semibold text-primary-foreground"
                 >
                   Reintentar
-                </button>
+                </Button>
               )}
-              <button
+              <Button variant="ghost"
                 onClick={() => setRouteError(null)}
                 className="rounded-full bg-secondary px-3 py-1 text-[11px] font-medium text-foreground"
               >
                 Cerrar
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -455,21 +457,21 @@ const MapPage = () => {
       )}
 
       {/* Header overlay */}
-      <div className="absolute left-0 right-0 top-0 z-[1000] flex items-start justify-between gap-3 bg-gradient-to-b from-background/90 to-transparent px-5 pb-8 pt-4">
+      <div className="absolute left-3 right-3 top-3 z-[1000] flex flex-wrap items-center justify-between gap-2 rounded-lg glass-panel px-4 py-3 md:left-4 md:right-4">
         <div>
           <h1 className="text-lg font-bold text-foreground">
             <span className="text-gradient-gold">Mapa</span> Literario
           </h1>
-          <p className="text-xs text-muted-foreground">{stories.length} historias por descubrir</p>
+          <p className="text-xs text-muted-foreground">Santiago · {stories.length} historias</p>
         </div>
         <div className="flex items-center gap-2">
           {bookRoute && (
-            <button
+            <Button variant="ghost"
               onClick={clearRoute}
               className="rounded-full bg-card/80 px-3 py-2 text-xs font-medium text-foreground shadow-card backdrop-blur-md hover:bg-card"
             >
               Limpiar ruta
-            </button>
+            </Button>
           )}
           <label className="flex items-center gap-2 rounded-full bg-card/80 px-3 py-2 shadow-card backdrop-blur-md">
             {lightMode ? (
@@ -487,20 +489,20 @@ const MapPage = () => {
 
       {/* Selected story card */}
       {selected && (
-        <div className="absolute bottom-20 left-4 right-4 z-[1000] animate-slide-up rounded-xl bg-card/95 p-4 shadow-card backdrop-blur-lg">
-          <button
+        <div className={`absolute bottom-24 left-4 right-4 z-[1000] animate-slide-up rounded-lg glass-panel p-4 md:left-auto md:w-96 ${activeRouteForSelected ? "hidden md:block" : ""}`}>
+          <Button variant="ghost"
             onClick={() => setSelected(null)}
             aria-label="Cerrar tarjeta de historia"
             className="absolute right-3 top-3 rounded-full bg-secondary p-1"
           >
             <X className="h-4 w-4 text-muted-foreground" />
-          </button>
+          </Button>
           <div className="flex gap-3">
             <BookCover
               story={selected}
               className="h-24 w-20 rounded-lg object-cover"
             />
-            <div className="flex-1">
+            <div className="min-w-0 flex-1 pr-4">
               <span className="text-xs font-medium text-primary">{selected.author}</span>
               <h2 className="text-base font-bold text-foreground">{selected.title}</h2>
               <div className="mt-1 flex items-center gap-1 text-muted-foreground">
@@ -511,23 +513,23 @@ const MapPage = () => {
                 {selected.summary}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
-                <button
+                <Button variant="ghost"
                   onClick={() => navigate(`/story/${selected.id}`)}
                   className="flex items-center gap-1.5 rounded-full bg-gradient-gold px-4 py-1.5 text-xs font-semibold text-primary-foreground shadow-glow"
                 >
                   <BookOpen className="h-3 w-3" />
                   Leer historia
-                </button>
+                </Button>
                 {activeRouteForSelected ? (
-                  <button
+                  <Button variant="ghost"
                     onClick={clearRoute}
                     className="flex items-center gap-1.5 rounded-full border border-border bg-secondary px-4 py-1.5 text-xs font-semibold text-foreground"
                   >
                     <X className="h-3 w-3" />
                     Limpiar ruta
-                  </button>
+                  </Button>
                 ) : (
-                  <button
+                  <Button variant="ghost"
                     onClick={() => generateRoute(selected)}
                     disabled={routeLoading}
                     className="flex items-center gap-1.5 rounded-full border border-primary/40 bg-card px-4 py-1.5 text-xs font-semibold text-primary disabled:opacity-60"
@@ -538,7 +540,7 @@ const MapPage = () => {
                       <RouteIcon className="h-3 w-3" />
                     )}
                     {routeLoading ? "Generando..." : "Generar ruta literaria"}
-                  </button>
+                  </Button>
                 )}
               </div>
             </div>
