@@ -15,6 +15,7 @@ import { toast } from "@/hooks/use-toast";
 import { metroStations, literaryCafes } from "@/data/landmarks";
 import { findNearest } from "@/lib/geo";
 import { RouteStopsPanel } from "@/components/RouteStopsPanel";
+import { functionErrorMessage } from "@/lib/function-errors";
 import BookCover from "@/components/BookCover";
 
 const SANTIAGO_CENTER: [number, number] = [-33.4372, -70.6506];
@@ -171,7 +172,7 @@ const MapPage = () => {
         body: { story },
       });
 
-      if (error) throw error;
+      if (error) throw new Error(await functionErrorMessage(error, "No se pudo generar la ruta. Intenta de nuevo."));
       if (data?.error) throw new Error(data.error);
 
       const literaryPlaces: Array<{ name: string; lat: number; lng: number; quote: string; kind?: "explicit" | "thematic" }> =
@@ -293,10 +294,10 @@ const MapPage = () => {
         <meta name="description" content="Mapa interactivo de Santiago de Chile con historias literarias geolocalizadas y generador de rutas literarias con metro y cafés." />
         <link rel="canonical" href="https://libroandante.lovable.app/map" />
         {/* Preconectar a los CDNs de tiles para acelerar la carga inicial */}
-        <link rel="preconnect" href="https://a.basemaps.cartocdn.com" crossOrigin="anonymous" />
-        <link rel="preconnect" href="https://b.basemaps.cartocdn.com" crossOrigin="anonymous" />
-        <link rel="preconnect" href="https://c.basemaps.cartocdn.com" crossOrigin="anonymous" />
-        <link rel="preconnect" href="https://d.basemaps.cartocdn.com" crossOrigin="anonymous" />
+        <link rel="preconnect" href="https://tile.openstreetmap.org" crossOrigin="anonymous" />
+        <link rel="preconnect" href="https://tile.openstreetmap.org" crossOrigin="anonymous" />
+        <link rel="preconnect" href="https://tile.openstreetmap.org" crossOrigin="anonymous" />
+        <link rel="preconnect" href="https://tile.openstreetmap.org" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://router.project-osrm.org" />
         <meta property="og:title" content="Mapa Literario de Santiago — Santiago Literario" />
         <meta property="og:description" content="Mapa interactivo de Santiago con historias literarias geolocalizadas y rutas." />
@@ -312,19 +313,14 @@ const MapPage = () => {
         markerZoomAnimation={false}
       >
         <TileLayer
-          attribution='&copy; <a href="https://carto.com">CARTO</a>'
-          subdomains={["a", "b", "c", "d"]}
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' 
           maxZoom={19}
           updateWhenIdle={true}
           updateWhenZooming={false}
           keepBuffer={2}
           crossOrigin={true}
           eventHandlers={{ load: () => setMapReady(true) }}
-          url={
-            lightMode
-              ? "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
-              : "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-          }
+          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
 
         <MapResizer deps={[!!bookRoute, !!selected, lightMode]} />
@@ -349,9 +345,9 @@ const MapPage = () => {
         {bookRoute && polylinePositions.length > 1 && (
           routeGeometry && routeGeometry.length > 1 ? (
             <Polyline
+              className="literary-route"
               positions={routeGeometry}
               pathOptions={{
-                className: "literary-route",
                 weight: 5,
                 opacity: 0.9,
                 lineJoin: "round",
@@ -360,9 +356,9 @@ const MapPage = () => {
             />
           ) : (
             <Polyline
+              className="literary-route"
               positions={polylinePositions}
               pathOptions={{
-                className: "literary-route",
                 weight: 3,
                 dashArray: "8 8",
                 opacity: 0.7,

@@ -6,6 +6,7 @@ import { useProgress } from "@/contexts/ProgressContext";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
+import { functionErrorMessage } from "@/lib/function-errors";
 import BookCover from "@/components/BookCover";
 
 const StoryDetailPage = () => {
@@ -55,14 +56,14 @@ const StoryDetailPage = () => {
         },
       });
 
-      if (response.error) throw new Error("Error al expandir la historia");
+      if (response.error) throw new Error(await functionErrorMessage(response.error, "No se pudo generar la expansión. Intenta de nuevo."));
 
       setExpandedText(response.data.expanded);
     } catch (e: any) {
       console.error("Expand error:", e);
       toast({
         title: "Error",
-        description: "No se pudo generar la expansión. Intenta de nuevo.",
+        description: e instanceof Error ? e.message : "No se pudo generar la expansión. Intenta de nuevo.",
         variant: "destructive",
       });
       setShowExpanded(false);

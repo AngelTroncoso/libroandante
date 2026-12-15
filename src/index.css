@@ -122,7 +122,7 @@
 }
 
 .leaflet-tile-pane {
-  filter: brightness(0.7) contrast(1.1) saturate(0.8);
+  filter: invert(1) hue-rotate(180deg) brightness(0.85) saturate(0.35);
 }
 
 .map-light .leaflet-tile-pane {

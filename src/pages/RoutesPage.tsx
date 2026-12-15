@@ -5,6 +5,7 @@ import { ChevronRight, Clock, MapPin, Navigation, Sparkles, Loader2 } from "luci
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
+import { functionErrorMessage } from "@/lib/function-errors";
 import BookCover from "@/components/BookCover";
 
 const RoutesPage = () => {
@@ -61,13 +62,13 @@ const RoutesPage = () => {
         },
       });
 
-      if (response.error) throw new Error("Error al generar descripción");
+      if (response.error) throw new Error(await functionErrorMessage(response.error, "No se pudo generar la descripción. Intenta de nuevo."));
       setRouteDescriptions((prev) => ({ ...prev, [route.id]: response.data.description }));
     } catch (e: any) {
       console.error("Route description error:", e);
       toast({
         title: "Error",
-        description: "No se pudo generar la descripción. Intenta de nuevo.",
+        description: e instanceof Error ? e.message : "No se pudo generar la descripción. Intenta de nuevo.",
         variant: "destructive",
       });
     } finally {

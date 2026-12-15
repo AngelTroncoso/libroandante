@@ -19,16 +19,21 @@ export async function requestGoogleAI(
     });
     if (response.ok) return response;
     // Consume but never expose or log provider responses: they may contain credential details.
-    await response.text();
+    const rawFailure = await response.json().catch(() => null);
+    const failure = Array.isArray(rawFailure) ? rawFailure[0] : rawFailure;
+    const invalidKey = failure?.error?.details?.some((detail: { reason?: string }) => detail.reason === "API_KEY_INVALID") || /key/i.test(failure?.error?.message ?? "");
     const status = response.status;
-    const error = status === 429
+    console.warn("Google AI HTTP status", status);
+    const error = invalidKey
+      ? "La clave de Google AI Studio no es válida o caducó. Actualízala para activar la IA; no se usarán créditos como respaldo."
+      : status === 429
       ? "Google AI Studio alcanzó su cuota disponible. Espera y vuelve a intentarlo; no se activará un servicio de pago."
       : status === 401 || status === 403
       ? "Google no autorizó la solicitud. Revisa la clave y el acceso al modelo en Google AI Studio."
       : status === 402
       ? "Google no tiene cuota disponible para esta solicitud. No se activará un servicio de pago."
       : "Google AI Studio no está disponible en este momento. Vuelve a intentarlo.";
-    return new Response(JSON.stringify({ error }), { status: [401, 402, 403, 429].includes(status) ? status : 503, headers });
+    return new Response(JSON.stringify({ error }), { status: invalidKey ? 403 : [401, 402, 403, 429].includes(status) ? status : 503, headers });
   } catch {
     return new Response(JSON.stringify({ error: "No se pudo conectar con Google AI Studio. Vuelve a intentarlo." }), { status: 503, headers });
   } finally {
