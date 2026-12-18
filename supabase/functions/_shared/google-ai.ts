@@ -14,7 +14,7 @@ export async function requestGoogleAI(
     const response = await fetcher("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", {
       method: "POST",
       headers: { ...headers, Authorization: `Bearer ${apiKey}` },
-      body: JSON.stringify({ ...payload, model: "gemini-2.5-flash-lite" }),
+      body: JSON.stringify({ ...payload, model: "gemini-3.1-flash-lite" }),
       signal: controller.signal,
     });
     if (response.ok) return response;
@@ -33,7 +33,8 @@ export async function requestGoogleAI(
       : status === 402
       ? "Google no tiene cuota disponible para esta solicitud. No se activará un servicio de pago."
       : "Google AI Studio no está disponible en este momento. Vuelve a intentarlo.";
-    return new Response(JSON.stringify({ error }), { status: invalidKey ? 403 : [401, 402, 403, 429].includes(status) ? status : 503, headers });
+    const providerCode = typeof failure?.error?.status === "string" ? failure.error.status : undefined;
+    return new Response(JSON.stringify({ error, providerStatus: status, providerCode }), { status: invalidKey ? 403 : [401, 402, 403, 429].includes(status) ? status : 503, headers });
   } catch {
     return new Response(JSON.stringify({ error: "No se pudo conectar con Google AI Studio. Vuelve a intentarlo." }), { status: 503, headers });
   } finally {

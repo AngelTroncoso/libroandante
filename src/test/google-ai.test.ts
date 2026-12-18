@@ -22,7 +22,7 @@ describe("Google AI Studio sin respaldo de pago", () => {
     const response = await requestGoogleAI(payload, "test-only-key", fetcher);
     expect(await response.text()).toBe("data: [DONE]\n\n");
     const options = fetcher.mock.calls[0][1];
-    expect(JSON.parse(String(options?.body))).toEqual({ ...payload, model: "gemini-2.5-flash-lite" });
+    expect(JSON.parse(String(options?.body))).toEqual({ ...payload, model: "gemini-3.1-flash-lite" });
     expect(String(options?.body)).not.toContain("test-only-key");
   });
 });
